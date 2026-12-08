@@ -40,17 +40,6 @@ reports/
 # Jupyter generated files
 .ipynb_checkpoints/
 notebooks/
-STEP*
 
-#extra files
-ENVIRONMENT_SETUP.md
-data_cleaning_v7.py
-AI_*
-*.pdf
-*.csv
-*.txt
-*.zip
-!/Additional Documents/Testing/GUI_Test_CSVs/errors/blank_header.csv
-!/examples/dataset_independence_expected.csv
-!/examples/equipment-maintenance.csv
-!/requirements/windows-314-validation.txt
+
+
