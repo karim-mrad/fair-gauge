@@ -1,53 +1,143 @@
 # FairGauge
 
-Audit binary classification decisions from a CSV, a model trained on your data, or a fitted model you import. The desktop app runs locally and exports PDF, JSON, and charts.
+FairGauge is an offline desktop tool for auditing the fairness of binary
+classification models. It loads a CSV, takes predictions from it, from a model
+trained on it, or from a fitted model you import, and reports group rates, gaps,
+confidence intervals, and feature explanations in one GUI.
 
-## Install on Windows
+The app is designed for coursework, model reviews, and research workflows where
+users want to see the counts and uncertainty behind each fairness number rather
+than a single score. Everything runs locally. Once installed, audits and exports
+need no network connection.
 
-Use Python 3.11 or later with Tcl/Tk. Run these PowerShell commands from a checkout of the project. Installation downloads dependencies unless they are already available locally. You can disconnect for the audit once installation is complete.
+## Requirements
+
+- Python 3.11 or later
+- Windows or Linux with a working Python/Tk installation
+- A display for the desktop app and its GUI tests
+
+The dependency ranges in `pyproject.toml` cover the versions the test suite has
+passed with.
+
+## Installation
+
+From a checkout of the project:
 
 ```powershell
-py -3.14 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install .
-.\.venv\Scripts\python.exe -m pip check
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install .
+python -m fair_gauge.gui.app
 ```
 
-Use the version of Python you installed in the first command, such as `py -3.11`. Install development dependencies to run the tests. The desktop checks require an available display.
+To install the released wheel instead, see
+[Windows installation and release verification](docs/phase8-release-candidate.md).
+
+Install the development extras to run the tests. You can then verify the
+environment with:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install ".[dev]"
-.\.venv\Scripts\python.exe -m pytest -q
+pip install ".[dev]"
+python -m pip check
+pytest
 ```
 
-## Run the desktop
+## Main Workflow
 
-```powershell
-.\.venv\Scripts\python.exe -m fair_gauge.gui.app
-```
+1. Open a `.csv` file. If the header has blank or duplicate column names,
+   FairGauge offers to repair it and save a cleaned copy.
+2. Choose a prediction source (see below).
+3. Map the observed outcome (if available), the positive and negative labels,
+   and up to three sensitive columns. Numeric sensitive columns such as age can
+   be split into groups with bin edges.
+4. In **Review & run**, check the missing-data handling, the confidence level,
+   and the minimum group and rate counts, then select **Run Audit**.
+5. Explore the results in **Overview**, **Groups & intersections**,
+   **Disparities**, **Thresholds**, and **Model explanation**.
+6. Explain single predictions in **Case explanations**.
+7. Export the audit from **Results → Export**.
 
-Open a CSV, choose a prediction source, and map the observed outcome (if available) and sensitive columns.
-
-- **Use existing predictions** accepts a prediction column, a score column with an explicit cutoff rule, or both.
-- **Train a model** fits a Logistic Regression, Decision Tree or Random Forest. Choose model inputs in **Features…** and set the held-out percentage. **Auto** infers each selected feature type from the training rows.
-- **Import a trained model** scores the evaluation CSV with a trusted local `.skops` file. The app uses the model's fitted column names and order. Use **Features…** to correct numeric or categorical input types when needed.
-
-Select **Run Audit** to see results. In **Case explanations**, choose a retained source row and select **Explain prediction**. For a verified fitted prediction, **Plain language** summarizes up to three feature effects, their directions, and how many percentage points they contribute relative to the reference. **Technical evidence** shows the full ranking and calculation details. Source row numbers start at 1 after the CSV header. Training cases are drawn from the holdout.
-
-Open **Model explanation → Explain model** in the results of a trained or imported model to see which features had the largest effects across audit cases. The technical table ranks mean absolute case contributions and the plain-language view describes up to the three largest effects. Both show how many audit rows were selected and verified. Prediction-only CSVs show the available prediction summary and explain which model evidence is needed for a feature ranking.
-
-Select **Disparities → Explain fairness metrics** for plain-language descriptions of the group rates, counts, gaps, and confidence intervals. Under **Review & run → Confidence and reliability → Show advanced settings**, you can enter a **Fairness review limit** in percentage points. The summary uses the confidence interval and minimum counts to report whether a gap exceeds the limit, falls within it, or remains inconclusive.
-
-For runs with scores, open **Results → Compare cutoffs**. Enter values such as `0.4, 0.7`, choose the positive side of the cutoff, and select **Compare**. The table shows the main audit alongside the alternatives. Each alternative uses the original run's available scores and reports its row counts, overall and group rates, disparities, and warnings.
-
-Open **Results → Export** to save a PDF report, the full audit as JSON, or a ZIP of PNG charts. Exports use the current audit and the latest successful cutoff comparison. The PDF includes a plain-language fairness summary for the selected group breakdown and the available global model explanation. The PDF lists exclusions by reason, and the JSON gives the source row IDs. Observed outcomes enable the confusion matrix. Multiple sensitive attributes produce intersection charts.
+Use **Session → Save session…** to store the CSV location and your choices, and
+**Open session…** to pick up where you left off.
 
 ![Column mapping for the synthetic equipment audit](docs/desktop-setup.png)
 
 ![Group results for the synthetic equipment audit](docs/desktop-results.png)
 
-## Run the example in Python
+## Prediction Sources
 
-From the checkout, audit the included equipment maintenance CSV and export the same metrics as the desktop demo.
+- **Use existing predictions** accepts a prediction column, a score column with
+  an explicit cutoff rule, or both.
+- **Train a model** fits a Logistic Regression, Decision Tree, or Random Forest.
+  Choose model inputs in **Features…** and set the held-out percentage. **Auto**
+  infers each selected feature type from the training rows. The audit runs on the
+  held-out rows.
+- **Import a trained model** scores the CSV with a trusted local `.skops` file.
+  The app uses the model's fitted column names and order. Use **Features…** to
+  correct numeric or categorical input types when needed.
+
+## Results and Explanations
+
+**Disparities → Explain fairness metrics** describes the group rates, counts,
+gaps, and confidence intervals in plain language. Under **Review & run →
+Confidence and reliability → Show advanced settings**, you can set a **Fairness
+review limit** in percentage points. The summary then uses the confidence
+interval and minimum counts to report whether a gap exceeds the limit, falls
+within it, or remains inconclusive.
+
+In **Case explanations**, choose a source row and select **Explain prediction**.
+Source row numbers start at 1 after the CSV header.
+
+- **Plain language** summarizes up to three feature effects, their directions,
+  and how many percentage points they add or remove relative to a reference row.
+- **Technical evidence** shows the full ranking and calculation details.
+
+Prediction-only CSVs get a decision trace: the recorded class, the score, and the
+cutoff when the audit knows the rule that produced the class. Feature effects
+need a trained or imported model.
+
+**Model explanation → Explain model** ranks the features with the largest effects
+across up to 64 audit rows, sampled with the audit seed. It reports how many rows
+were selected and verified.
+
+Fitted-model explanations use signed single-reference Shapley effects on the
+positive-class probability scale. Small cases are calculated exactly. Larger
+cases use sampled orders with a convergence check. The sum of the effects is
+checked against the model's probability.
+
+## Comparing Cutoffs
+
+For runs with scores, open **Results → Compare cutoffs**. Enter values such as
+`0.4, 0.7`, choose the positive side of the cutoff, and select **Compare**. The
+table shows the main audit next to each alternative, with row counts, overall and
+group rates, disparities, and warnings. The main audit is not changed.
+
+## Importing Models
+
+Only import `.skops` files from a trusted source. If
+`skops.io.get_untrusted_types(file=...)` reports extra types, review them one by
+one and pass only the approved names as `trusted_types`. The tested skops version
+reports `sklearn.tree._tree.Tree` for standard decision trees and forests.
+
+A model saved with the desktop's scikit-learn version runs in the same
+environment. When the file records a different version, the app looks next to
+the desktop environment for `.venv-model-<version>` and uses that interpreter for
+scoring and explanations. The model picker shows the saved version and where to
+install a missing runtime. For example, for scikit-learn 1.8.0:
+
+```powershell
+python -m venv .venv-model-1.8.0
+.\.venv-model-1.8.0\Scripts\python.exe -m pip install "scikit-learn==1.8.0" "skops==0.16.0" pandas
+```
+
+Set `FAIR_GAUGE_MODEL_RUNTIMES` to a directory with the versioned environments if
+they are installed elsewhere.
+
+## Python API
+
+Audit the included equipment maintenance example and export the same results as
+the desktop:
 
 ```python
 from pathlib import Path
@@ -76,153 +166,90 @@ export_pdf(result, output / "equipment-audit.pdf")
 export_json(result, output / "equipment-audit.json")
 ```
 
-The baseline predicts service on 6 of 12 rows. The alternative predicts service on 3. Follow the same example in the desktop and compare both exports with the recorded values. [Desktop demo and release verification](docs/phase8-release-candidate.md)
+The baseline predicts service on 6 of 12 rows and the 0.80 alternative on 3.
 
-## Read and reproduce an audit
+`train_and_audit` and `import_and_audit` in `fair_gauge.workflows` cover the
+other two prediction sources. Call `explain_model()` on a run for the global
+ranking, and `AuditResult.explain_case(row)` for one case. `explanation.text`
+holds the plain-language view and `explanation.technical_view` the technical one.
 
-The release guide links to the tested Windows wheel and records the clean-install and offline audit checks. [Windows release verification](docs/phase8-release-candidate.md)
-
-### Open models saved with different scikit-learn versions
-
-Keep launching the desktop with the same Python environment. A trusted `.skops` model saved with
-the desktop's scikit-learn version runs in that environment. When the selected file records a different
-version, the app looks next to the desktop environment for `.venv-model-<version>`. It uses that
-Python interpreter for model scoring and fitted explanations. The model picker displays the saved version
-and tells you where to install a missing runtime.
-
-For example, if the app uses `.venv`, provision a scikit-learn 1.8.0 runtime once:
-
-```powershell
-.\.venv\Scripts\python.exe -m venv .venv-model-1.8.0
-.\.venv-model-1.8.0\Scripts\python.exe -m pip install "scikit-learn==1.8.0" "skops==0.16.0" pandas
-.\.venv-model-1.8.0\Scripts\python.exe -m pip check
-```
-
-Launch the desktop with `.venv\Scripts\python.exe` and select the model. Production or offline setups
-can install the matching dependency lock from a local wheelhouse using pip's `--no-index --find-links`.
-Use the dependency versions that saved the model where available. Set `FAIR_GAUGE_MODEL_RUNTIMES`
-to a directory containing the versioned environments if they are installed elsewhere.
-
-## Validate with independent datasets
-
-The examples check COMPAS, UCI Bank Marketing, and generated cases against independently calculated results. The cross-dataset study adds UCI Adult and Student Performance. [Scientific validation and reproduction](docs/phase6-scientific-validation.md)
-
-The research studies checked metric agreement, interval coverage, and explanation fidelity. The methodology review records the stress tests and the limits of the historical COMPAS replay. [Methodology review](docs/phase7-final-validation.md)
-
-## Explain a case from any audit input option
-
-Call `AuditResult.explain_case(row)` with a normalized evaluation row. Use `explanation.text` for the plain-language view and `explanation.technical_view` for the technical view. The technical view includes the recorded class, score scale, available score, applied cutoff, and whether the rule reproduces the class. It also includes feature attribution when the fitted model can replay the case. Use `feature_evidence_message` to tell the auditor why feature effects are unavailable.
-
-### Use existing predictions
-
-Pass the normalized row and metadata from the CSV validator. The validator records the actual comparison and cutoff for scores-only input. For supplied labels, the explanation describes the recorded class and any available score. It gives the cutoff only when the audit metadata records the rule that produced that class.
-
-```python
-from fair_gauge.config import AuditConfig
-from fair_gauge.core.performance import summarize_performance
-from fair_gauge.io.loader import load_csv
-from fair_gauge.io.validation import validate_dataset
-from fair_gauge.results import AuditResult
-
-config = AuditConfig(
-    sensitive_columns=["district"], positive_label="approved", negative_label="denied",
-    score_column="probability", score_scale="probability", score_operator=">=", score_cutoff=0.5,
-)
-validated = validate_dataset(load_csv("predictions.csv"), config)
-rows = validated.evaluation_rows
-result = AuditResult(summarize_performance(rows), validated.metadata, warnings=validated.warnings)
-
-explanation = result.explain_case(rows.iloc[0].to_dict())
-print(explanation.text)
-print(explanation.technical_view)
-```
-
-This example takes a CSV with `district` and `probability` columns. For a labels-only CSV, supply its column as `prediction_column`. Generic scores retain their original scale. A predictions file by itself supports a decision trace. Feature contributions need matching, replayable evidence for that run.
-
-### Train a model or import a fitted model
-
-Use the same case API after scoring a held-out evaluation table with a supported fitted model. `FittedModelExplainer` supports scikit-learn binary Logistic Regression, Decision Tree, and Random Forest, including fitted pipelines for those classifiers. The evaluation features must use the names and order known to the model, with unique case IDs as the DataFrame index.
+For fitted scikit-learn Logistic Regression, Decision Tree, and Random Forest
+models, including pipelines, build the evidence provider directly:
 
 ```python
 from fair_gauge.fitted_explainability import FittedModelExplainer
 
-# Use the fitted pipeline and held-out features from the training workflow.
-provider = FittedModelExplainer(
-    fitted_pipeline, evaluation_features, positive_label="approved",
-    reference=training_features.iloc[[0]], cutoff=0.5,
-)
-
-# For the import workflow, use a trusted .skops model with the same feature schema.
 provider = FittedModelExplainer.from_skops(
     "model.skops", evaluation_features, positive_label="approved", cutoff=0.5,
 )
-```
-
-Use either provider's `evaluation_rows`. Join the normalized observed labels and group columns by the same evaluation index for the fairness audit. Carry forward its `metadata`, including `model_provenance` and `score_rule`, and retain the `case_id`. The optional `cutoff` is applied to the positive-class probability when the provider scores the table. Omit it to use the fitted classifier's own labels without attributing a cutoff.
-
-```python
-rows = provider.evaluation_rows
-result = AuditResult(summarize_performance(rows), provider.metadata)
-row = rows.iloc[0].to_dict()
 explanation = result.explain_case(row, model=provider)
-print(explanation.text)
-print(explanation.technical_view)
 ```
 
-Use an artifact from a trusted source and the scikit-learn version used to save it. If `skops.io.get_untrusted_types(file=...)` reports extra types, review them individually and pass only the approved names as `trusted_types`. The tested skops version reports `sklearn.tree._tree.Tree` for standard decision trees and forests. Keep the evidence provider attached to its own scored run. Changed models, unknown case IDs, and mismatched prediction metadata produce a decision trace and a reason instead of feature effects.
+Pass an `AttributionLimits` instance from `fair_gauge.core.attribution` as
+`explanation_limits` to limit the per-case calculation. Set
+`gap_interval_method="bonferroni_clopper_pearson"` in `AuditConfig` for adjusted
+exact gap intervals instead of the default bootstrap.
 
-Fitted-model explanations use signed single-reference Shapley effects on the positive-class probability scale. The development build chooses exact subsets using model shape and computational limits. Larger cases use batched reverse-paired orders with a convergence diagnostic. The sum is checked against the fitted probability. Both views identify the reference, method and calculation status. Technical evidence records the budget and runtime.
+## Reproducibility
 
-Configure per-case limits by passing an `AttributionLimits` instance from `fair_gauge.core.attribution` as `explanation_limits` to `train_and_audit` or `import_and_audit`. Direct `FittedModelExplainer` calls use `limits`. Select `gap_interval_method="bonferroni_clopper_pearson"` in `AuditConfig` for adjusted exact overall-gap bounds. [Attribution and interval evidence](docs/phase6-scientific-validation.md)
+`AuditConfig.random_state` (default 42) seeds the training split, the model, the
+bootstrap intervals, and the rows sampled for the model explanation. Each audit
+records its settings, seed, and data details, and the JSON export and PDF report
+include them.
 
-### Show verified feature contributions for Model 1
-
-The optional `Model1Explainer` uses the existing `fairaudit_explainability` package for the original experimental logistic regression. Install the current source checkout of that package into the audit environment. Use its recorded Python 3.14 dependencies for replay of the frozen predictor. For a sibling checkout named `pds project`, the Windows commands are
+The validation studies compare FairGauge with independent calculations and other
+fairness tools on COMPAS, UCI Bank Marketing, UCI Adult, Student Performance, and
+generated data. To rerun the cross-dataset study:
 
 ```powershell
-$explainabilityProject = (Resolve-Path -LiteralPath '..\pds project').ProviderPath
-.\.venv\Scripts\python.exe -m pip install -r (Join-Path $explainabilityProject 'requirements-experiment.txt') -e $explainabilityProject
+python -m experiments.phase6 --download --output reports/phase6-fresh
 ```
 
-You can also install the current explainability wheel. Use the same dependency versions and supply the verified Model 1 files separately.
+Results and limits are described in
+[Scientific validation](docs/phase6-scientific-validation.md),
+[Methodology review](docs/phase7-final-validation.md), and
+[Comparable tools](docs/software-tool-comparison.md).
 
-Load the original held-out predictions and preserve their `case_id`, predicted class, probability, and applied cutoff. Set `model_provenance` only when the audit uses that original prediction run. The provider verifies the pinned local files and compares the case and prediction with the run before it returns any feature effects.
+## Output Formats
 
-```python
-from pathlib import Path
+- PDF audit report with a plain-language summary and exclusions by reason
+- JSON audit with every estimate, count, setting, and source row ID
+- ZIP of PNG charts, including intersection charts for several sensitive columns
+- JSON case explanation
+- JSON session file
+- CSV cleaned copy after a header repair
 
-from fair_gauge.config import AuditConfig
-from fair_gauge.core.performance import summarize_performance
-from fair_gauge.explainability import Model1Explainer
-from fair_gauge.io.loader import load_csv
-from fair_gauge.io.validation import validate_dataset
-from fair_gauge.results import AuditResult
+Exports use the current audit and the latest successful cutoff comparison.
+Observed outcomes enable the confusion matrix.
 
-project = Path("../pds project")
-model1 = Model1Explainer.from_project(project)
-source = model1.provenance
-table = load_csv(project / "artifacts/compas-phase1/heldout_predictions.csv")
-validated = validate_dataset(table, AuditConfig(
-    sensitive_columns=["race", "sex"], target_column="two_year_recid",
-    positive_label=1, negative_label=0, score_column="probability", score_scale="probability",
-    score_operator=">=", score_cutoff=source["threshold"],
-))
-rows = validated.evaluation_rows.assign(case_id=validated.cleaned_data["case_id"])
-result = AuditResult(overall=summarize_performance(rows), metadata=validated.metadata | {
-    "positive_meaning": "recorded rearrest within two years",
-    "model_provenance": source,
-})
-explanation = result.explain_case(rows.iloc[0].to_dict(), model1=model1)
-```
+## Robustness
 
-Model 1's verified technical view contains the transformed training-mean baseline, ranked signed log-odds contributions, the reconstructed fitted score, and model provenance. Use `Model1Explainer.from_project(project, ollama_model="qwen2.5:1.5b")` to request checked local wording. If Ollama fails, the deterministic wording and independently verified feature contributions remain available. Run optional inference and fitted-model replay off the GUI thread. The case provider reads the pinned model and source data locally.
+FairGauge validates its inputs and reports clear errors or warnings for:
 
-### Explain the model across audit cases
+- malformed or empty CSVs and blank or duplicate headers
+- missing or mismatched columns
+- missing values, which either stop the audit or exclude rows with a recorded reason
+- outcomes with a single class
+- scores outside the declared scale
+- small groups and zero denominators, shown as warnings and undefined rates
+- untrusted, unsupported, or changed model files
+- scikit-learn version mismatches
+- failed exports, which keep the earlier file in place
 
-`AuditRun.explain_model()` uses up to 64 evaluation rows. For larger audits it samples without replacement using the audit seed. Pass `max_cases` to change the sample size in Python. The ranking averages the absolute verified contribution for each feature relative to the same reference. It reports coverage and the number of approximate or unconverged attribution calculations. For trained and imported models the display uses probability percentage points. [Global SHAP ranking method](https://shap.readthedocs.io/en/latest/example_notebooks/api_examples/plots/bar.html#global-bar-plot)
+## Tests
 
-To try it with the bundled equipment maintenance example, open `examples/equipment-maintenance.csv` and choose **Train a model**. Map `technician_finding` as the outcome, `service` as positive, `clear` as negative, and `depot` as the group. Select Logistic Regression, use `maintenance_score` as a numeric feature, and set the held-out share to 25%. Run the audit and open **Model explanation**.
+Run the automated test suite with:
 
 ```powershell
-python -m pytest -q tests/test_explainability.py tests/test_fitted_explainability.py
+pytest
 ```
+
+The suite covers loading and validation, missing data, fairness metrics,
+intersections, confidence intervals, thresholds, model loading and runtimes,
+case and model explanations, reports, sessions, and the desktop. GitHub Actions
+runs it on Ubuntu and Windows with a 70% coverage gate on the core modules.
+
+## License and Citation
+
+FairGauge is released under the [MIT license](LICENSE). To cite it, use
+[CITATION.cff](CITATION.cff).
