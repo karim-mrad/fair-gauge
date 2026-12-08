@@ -59,6 +59,10 @@ All notable changes to FairGauge are listed here. Versions follow
   guide and this changelog replace them.
 - `experiments/phase8_smoke.py` (a one-time check of the 1.1.0 wheel) and
   `requirements/windows-314-validation.txt` (old Windows dependency pins).
+- `Model1Explainer` and the `model1=` option of `explain_case`. They needed a
+  private research package that was never published, and the desktop app did
+  not use them. Case explanations from trained and imported models are
+  unchanged.
 
 ## [1.1.0] - 2026-12-08
 
