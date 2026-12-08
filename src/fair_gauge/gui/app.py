@@ -1545,9 +1545,14 @@ class AuditApp(tk.Tk):
                 self.results.explore(*applied)
 
 
-if __name__ == "__main__":
+def main() -> None:
+    """Open the FairGauge desktop window."""
     app = AuditApp()
     try:
         app.mainloop()
     finally:
         app.destroy()
+
+
+if __name__ == "__main__":
+    main()
