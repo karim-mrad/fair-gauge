@@ -1,0 +1,13 @@
+depot,technician_finding,maintenance_score
+North,service,0.91
+North,service,0.80
+North,service,0.60
+North,clear,0.74
+North,clear,0.40
+North,clear,0.26
+South,service,0.87
+South,service,0.58
+South,service,0.45
+South,clear,0.62
+South,clear,0.21
+South,clear,0.15

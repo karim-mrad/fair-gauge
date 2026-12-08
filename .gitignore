@@ -1,0 +1,56 @@
+
+# Python virtual environments
+.venv/
+.venv-*/
+venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Testing and tooling
+.pytest_cache/
+.coverage
+htmlcov/
+*.pyc
+
+# VS Code local settings
+.vscode/
+
+# Local datasets
+data/raw/
+data/processed/
+
+# Local machine learning models
+*.pkl
+*.pickle
+*.joblib
+
+# Generated reports
+reports/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Jupyter generated files
+.ipynb_checkpoints/
+notebooks/
+STEP*
+
+#extra files
+ENVIRONMENT_SETUP.md
+data_cleaning_v7.py
+AI_*
+*.pdf
+*.csv
+*.txt
+*.zip
+!/Additional Documents/Testing/GUI_Test_CSVs/errors/blank_header.csv
+!/examples/dataset_independence_expected.csv
+!/examples/equipment-maintenance.csv
+!/requirements/windows-314-validation.txt

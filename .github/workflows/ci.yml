@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Python 3.11
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install package and test tools
+        run: |
+          python -m pip install -e ".[dev]" coverage
+          python -m pip check
+
+      - name: Install virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+
+      - name: Run tests on Linux
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python -m coverage run --source=src/fair_gauge/core -m pytest -q -rs
+
+      - name: Run tests on Windows
+        if: runner.os == 'Windows'
+        run: python -m coverage run --source=src/fair_gauge/core -m pytest -q -rs
+
+      - name: Check core coverage
+        run: python -m coverage report --show-missing --fail-under=70

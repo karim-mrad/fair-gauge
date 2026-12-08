@@ -1,0 +1,47 @@
+
+# How Python should build and install our package
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+
+# Basic project information
+[project]
+name = "fair-gauge"
+version = "1.1.0.dev0"
+description = "FairGauge, an offline fairness auditing tool for binary classification models"
+readme = "README.md"
+requires-python = ">=3.11"
+
+# Libraries required to run the application
+dependencies = [
+    "pandas",
+    "numpy",
+    "scipy",
+    "scikit-learn",
+    "joblib",
+    "fairlearn",
+    "statsmodels",
+    "matplotlib",
+    "customtkinter",
+    "reportlab",
+    "skops"
+]
+
+
+# Libraries needed only during development
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pypdf"
+]
+
+
+# Tell setuptools where our Python package is located
+[tool.setuptools.packages.find]
+where = ["src"]
+
+
+# Pytest configuration
+[tool.pytest.ini_options]
+testpaths = ["tests"]

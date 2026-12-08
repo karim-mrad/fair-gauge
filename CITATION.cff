@@ -1,0 +1,14 @@
+cff-version: "1.2.0"
+message: "If you use FairGauge, please cite this software using the metadata below."
+title: FairGauge
+type: software
+authors:
+  - given-names: Karim
+    family-names: Mrad
+  - given-names: Mohamad Baker
+    family-names: Saleh
+  - given-names: Nasam
+    family-names: Hamede
+version: "1.1.0.dev0"
+license: MIT
+repository-code: "https://github.com/karim-mrad/fair-gauge"

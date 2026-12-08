@@ -1,0 +1,30 @@
+example,group,rows,tp,tn,fp,fn
+compas_screened,overall,6172,1733,2345,1018,1076
+compas_screened,race=African-American,3175,1188,873,641,473
+compas_screened,race=Asian,31,5,21,2,3
+compas_screened,race=Caucasian,2103,414,999,282,408
+compas_screened,race=Hispanic,509,79,258,62,110
+compas_screened,race=Native American,11,5,3,3,0
+compas_screened,race=Other,343,42,191,28,82
+compas_published,overall,7214,2035,2681,1282,1216
+compas_published,race=African-American,3696,1369,990,805,532
+compas_published,race=Asian,32,6,21,2,3
+compas_published,race=Caucasian,2454,505,1139,349,461
+compas_published,race=Hispanic,637,103,318,87,129
+compas_published,race=Native American,18,9,5,3,1
+compas_published,race=Other,377,43,208,36,90
+bank_supplied,overall,9043,450,5546,2439,608
+bank_supplied,"age=(30, 50]",5808,247,3661,1577,323
+bank_supplied,"age=(50, 100]",1908,144,1022,609,133
+bank_supplied,"age=[18, 30]",1327,59,863,253,152
+bank_trained,overall,9043,252,7423,562,806
+bank_trained,"age=(30, 50]",5808,83,5031,207,487
+bank_trained,"age=(50, 100]",1908,108,1386,245,169
+bank_trained,"age=[18, 30]",1327,61,1006,110,150
+synthetic_intersections,overall,7,1,2,2,2
+synthetic_intersections,region=North | shift=day | channel=web,4,1,1,1,1
+synthetic_intersections,region=South | shift=day | channel=web,2,0,1,0,1
+synthetic_intersections,region=South | shift=night | channel=phone,1,0,0,1,0
+synthetic_import,overall,4,1,1,1,1
+synthetic_import,branch=A,2,1,1,0,0
+synthetic_import,branch=B,2,0,0,1,1
