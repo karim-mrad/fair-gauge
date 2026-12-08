@@ -15,26 +15,23 @@ requires-python = ">=3.11"
 
 # Libraries required to run the application
 dependencies = [
-    "pandas",
-    "numpy",
-    "scipy",
-    "scikit-learn",
-    "joblib",
-    "fairlearn",
-    "statsmodels",
-    "matplotlib",
-    "customtkinter",
-    "reportlab",
-    "skops"
+  "pandas>=3.0,<4",
+  "numpy>=2.4,<3",
+  "scipy>=1.17,<2",
+  "scikit-learn>=1.8,<2",
+  "joblib>=1.5,<2",
+  "fairlearn>=0.15,<1",
+  "statsmodels>=0.15,<1",
+  "matplotlib>=3.11,<4",
+  "customtkinter>=6.0,<7",
+  "reportlab>=5.1,<6",
+  "skops>=0.16,<1",
 ]
 
 
 # Libraries needed only during development
 [project.optional-dependencies]
-dev = [
-    "pytest",
-    "pypdf"
-]
+dev = ["pytest>=9,<10", "pypdf>=7.2,<8"]
 
 
 # Tell setuptools where our Python package is located
