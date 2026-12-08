@@ -28,10 +28,11 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 pip install .
-python -m fair_gauge.gui.app
+python -m fair_gauge
 ```
 
-To install the released wheel instead, see
+`python -m fair_gauge` opens the desktop app. To install from PyPI instead, run
+`pip install fair-gauge`. To install the released wheel by hand, see
 [Windows installation and release verification](docs/phase8-release-candidate.md).
 
 Install the development extras to run the tests. You can then verify the
@@ -44,6 +45,8 @@ pytest
 ```
 
 ## Main Workflow
+
+The [user guide](docs/user-guide.md) explains each step in more detail.
 
 1. Open a `.csv` file. If the header has blank or duplicate column names,
    FairGauge offers to repair it and save a cleaned copy.
@@ -194,8 +197,18 @@ exact gap intervals instead of the default bootstrap.
 
 `AuditConfig.random_state` (default 42) seeds the training split, the model, the
 bootstrap intervals, and the rows sampled for the model explanation. Each audit
-records its settings, seed, and data details, and the JSON export and PDF report
-include them.
+records its settings, seed, data details, operating system, and the versions of
+Python and the main packages, and the JSON export and PDF report include them.
+
+To save a full snapshot of your environment (package versions and
+`pip freeze`) next to your results, run:
+
+```powershell
+python -m experiments.environment_snapshot
+```
+
+It writes `reports/environment/environment.json` and
+`reports/environment/pip-freeze.txt`.
 
 ### Reproduce the case studies
 
