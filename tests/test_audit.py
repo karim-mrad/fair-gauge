@@ -173,6 +173,8 @@ def test_audit_reference_comparisons_keep_the_full_group_identity(target_column)
     assert metadata["reference_group"] == reference
     assert metadata["versions"]["python"]
     assert metadata["versions"]["statsmodels"]
+    for name in ("operating_system", "scikit-learn", "fairlearn", "skops", "matplotlib", "reportlab"):
+        assert metadata["versions"][name]
 
 
 def test_audit_zero_reference_rate_keeps_difference_and_warns_about_ratio():

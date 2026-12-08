@@ -1,6 +1,6 @@
 from dataclasses import replace
-from importlib.metadata import version
-from platform import python_version
+from importlib.metadata import PackageNotFoundError, version
+from platform import platform, python_version
 import pandas as pd
 from collections.abc import Sequence
 from numbers import Integral
@@ -39,6 +39,23 @@ _OVERALL_GAPS = (
     (predictive_parity_difference, predictive_parity_with_bootstrap_interval, ("precision",)),
     (accuracy_difference, accuracy_with_bootstrap_interval, ("accuracy",)),
 )
+
+
+ENVIRONMENT_PACKAGES = (
+    "fair-gauge", "numpy", "pandas", "scipy", "statsmodels", "scikit-learn", "fairlearn", "skops",
+    "matplotlib", "reportlab",
+)
+
+
+def environment_versions() -> dict[str, str]:
+    """Record Python, the operating system and the versions of the packages an audit depends on."""
+    versions = {"python": python_version(), "operating_system": platform()}
+    for package in ENVIRONMENT_PACKAGES:
+        try:
+            versions[package] = version(package)
+        except PackageNotFoundError:
+            versions[package] = "not installed"
+    return versions
 
 
 def audit(
@@ -85,13 +102,7 @@ def audit_validated(
         metadata={
             **validated.metadata,
             **result.metadata,
-            "versions": {
-                "python": python_version(),
-                "numpy": version("numpy"),
-                "pandas": version("pandas"),
-                "scipy": version("scipy"),
-                "statsmodels": version("statsmodels"),
-            },
+            "versions": environment_versions(),
         },
         warnings=[*validated.warnings, *result.warnings],
     )
