@@ -12,7 +12,8 @@ All notable changes to FairGauge are listed here. Versions follow
   `experiments/case_studies/expected/`.
 - Case study 3 on ProPublica's COMPAS data, rebuilt on the public CSV. The data
   is downloaded at run time and checked by SHA-256; it is not stored in the
-  repository.
+  repository, because ProPublica's terms of use do not allow redistribution.
+  `examples/README.md` names those terms.
 - `examples/quick_start.py`, the README's equipment example as a script.
 - `examples/README.md`, with the source and licence of each dataset. It notes
   that `equipment-maintenance.csv` is synthetic.

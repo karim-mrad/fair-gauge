@@ -228,7 +228,9 @@ Use `--study equipment`, `--study public` or `--study compas` to run one study.
 `--download` fetches the public datasets the first time and keeps them in
 `data/raw`. Each file is checked against a fixed SHA-256 hash, and none of them is
 stored in the repository (see [examples/README.md](examples/README.md) for
-sources and licences).
+sources and licences). The COMPAS data is used under ProPublica's terms of use,
+which do not allow it to be shared, so keep the downloaded file and
+`compas-decisions.csv` to yourself.
 
 | Study | Data | Runtime |
 |---|---|---|
