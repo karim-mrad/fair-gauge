@@ -80,7 +80,7 @@ The baseline predicts service on 6 of 12 rows. The alternative predicts service 
 
 ## Read and reproduce an audit
 
-The release guide covers installation, model trust, offline execution, and the verified Windows environment. [Release candidate guide](docs/phase8-release-candidate.md)
+The release guide links to the tested Windows wheel and records the clean-install and offline audit checks. [Windows release verification](docs/phase8-release-candidate.md)
 
 ### Open models saved with different scikit-learn versions
 
@@ -107,11 +107,7 @@ to a directory containing the versioned environments if they are installed elsew
 
 The examples check COMPAS, UCI Bank Marketing, and generated cases against independently calculated results. The cross-dataset study adds UCI Adult and Student Performance. [Scientific validation and reproduction](docs/phase6-scientific-validation.md)
 
-The research study replays both frozen COMPAS baselines and checks metric agreement, injected bias, interval coverage, and explanation fidelity across datasets and classifiers. [Evidence matrix](docs/phase6-scientific-validation.md)
-
-Phase 2 evaluated attribution budgets, sparse gap intervals, subgroup sensitivity, repeated public benchmarks, and export consistency. [Local evidence inventory](docs/local-research-inventory.md)
-
-The development release integrates the tested attribution and uncertainty methods. [Methodology review](docs/phase7-final-validation.md)
+The research studies checked metric agreement, interval coverage, and explanation fidelity. The methodology review records the stress tests and the limits of the historical COMPAS replay. [Methodology review](docs/phase7-final-validation.md)
 
 ## Explain a case from any audit input option
 

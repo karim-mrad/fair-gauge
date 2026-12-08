@@ -45,7 +45,7 @@ These performance results describe their specified evaluation files. The all-int
 
 ## Reproduce
 
-In an environment with the development dependencies installed, run from the repository directory. The first invocation can download checksum-pinned UCI files. Omit the download option to run from the cached archives.
+Run from a Git clone of FairGauge with the development dependencies installed. The manifest records the source commit. Use `--download` to retrieve checksum-pinned UCI files on the first run and omit it to reuse cached archives. [Development setup](../README.md#install-on-windows)
 
 ~~~
 python -m experiments.phase6 --download --output reports/phase6-fresh

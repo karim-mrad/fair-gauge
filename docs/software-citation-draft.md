@@ -1,15 +1,5 @@
-# Software citation metadata for author review
+# FairGauge citation
 
-| Entry | Current value |
-| --- | --- |
-| Software title | FairGauge |
-| Description | Offline fairness auditing and evidence-linked explanations for binary classifiers |
-| Local candidate version | 1.1.0.dev0 |
-| Verified platform | Windows 11 x64, Python 3.14.0 with Tcl/Tk |
-| Declared Python requirement | 3.11 or later |
-| Authors | Karim Mrad, Mohamad Baker Saleh, and Nasam Hamede |
-| Citation and author details | See [CITATION.cff](../CITATION.cff). Affiliations, ORCIDs, and contact are pending. |
-| Code license | [MIT](../LICENSE) |
-| Public version URL, release date and DOI | Awaiting approval and publication |
+Use the repository's [CITATION.cff](../CITATION.cff) for the software title, confirmed author order, version, and MIT license. Cite the tagged version when referring to a specific release. [FairGauge v1.1.0](https://github.com/karim-mrad/fair-gauge/releases/tag/v1.1.0)
 
-The installed verification evidence and version pins are recorded in the [release candidate guide](phase8-release-candidate.md). Update the citation file with the public version, release date, and persistent identifiers when available.
+Add the version-specific Zenodo DOI when it is issued. Affiliations, ORCIDs, and corresponding contact details can be confirmed when the team resumes the manuscript. [Submission checklist](softwarex-release-checklist.md)
