@@ -1,0 +1,288 @@
+{
+  "adjusted": {
+    "accuracy": 0.6533477321814255,
+    "equalized_odds_all_groups": 0.362962962962963,
+    "equalized_odds_supported_groups": 0.08045977011494254,
+    "groups": {
+      "African-American": {
+        "fpr": {
+          "denominator": 445,
+          "numerator": 141,
+          "value": 0.31685393258426964
+        },
+        "rows": 956,
+        "selection_rate": {
+          "denominator": 956,
+          "numerator": 470,
+          "value": 0.4916317991631799
+        },
+        "tpr": {
+          "denominator": 511,
+          "numerator": 329,
+          "value": 0.6438356164383562
+        }
+      },
+      "Asian": {
+        "fpr": {
+          "denominator": 8,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "rows": 11,
+        "selection_rate": {
+          "denominator": 11,
+          "numerator": 2,
+          "value": 0.18181818181818182
+        },
+        "tpr": {
+          "denominator": 3,
+          "numerator": 2,
+          "value": 0.6666666666666666
+        }
+      },
+      "Caucasian": {
+        "fpr": {
+          "denominator": 405,
+          "numerator": 147,
+          "value": 0.362962962962963
+        },
+        "rows": 645,
+        "selection_rate": {
+          "denominator": 645,
+          "numerator": 292,
+          "value": 0.45271317829457364
+        },
+        "tpr": {
+          "denominator": 240,
+          "numerator": 145,
+          "value": 0.6041666666666666
+        }
+      },
+      "Hispanic": {
+        "fpr": {
+          "denominator": 81,
+          "numerator": 24,
+          "value": 0.2962962962962963
+        },
+        "rows": 141,
+        "selection_rate": {
+          "denominator": 141,
+          "numerator": 64,
+          "value": 0.45390070921985815
+        },
+        "tpr": {
+          "denominator": 60,
+          "numerator": 40,
+          "value": 0.6666666666666666
+        }
+      },
+      "Native American": {
+        "fpr": {
+          "denominator": 2,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "rows": 2,
+        "selection_rate": {
+          "denominator": 2,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "tpr": {
+          "denominator": 0,
+          "numerator": 0,
+          "value": null
+        }
+      },
+      "Other": {
+        "fpr": {
+          "denominator": 68,
+          "numerator": 20,
+          "value": 0.29411764705882354
+        },
+        "rows": 97,
+        "selection_rate": {
+          "denominator": 97,
+          "numerator": 37,
+          "value": 0.38144329896907214
+        },
+        "tpr": {
+          "denominator": 29,
+          "numerator": 17,
+          "value": 0.5862068965517241
+        }
+      }
+    },
+    "worst_equalized_odds_all_groups": {
+      "driven_by": "fpr",
+      "gap": 0.362962962962963,
+      "highest": {
+        "denominator": 405,
+        "group": {
+          "race": "Caucasian"
+        },
+        "numerator": 147,
+        "rows": 645,
+        "value": 0.362962962962963
+      },
+      "lowest": {
+        "denominator": 8,
+        "group": {
+          "race": "Asian"
+        },
+        "numerator": 0,
+        "rows": 11,
+        "value": 0.0
+      }
+    }
+  },
+  "audited_rows": 1852,
+  "decisions_changed": 312,
+  "min_outcomes_per_group": 30,
+  "original": {
+    "accuracy": 0.6846652267818575,
+    "equalized_odds_all_groups": 0.3563218390804597,
+    "equalized_odds_supported_groups": 0.31783521155273636,
+    "groups": {
+      "African-American": {
+        "fpr": {
+          "denominator": 445,
+          "numerator": 110,
+          "value": 0.24719101123595505
+        },
+        "rows": 956,
+        "selection_rate": {
+          "denominator": 956,
+          "numerator": 431,
+          "value": 0.45083682008368203
+        },
+        "tpr": {
+          "denominator": 511,
+          "numerator": 321,
+          "value": 0.6281800391389433
+        }
+      },
+      "Asian": {
+        "fpr": {
+          "denominator": 8,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "rows": 11,
+        "selection_rate": {
+          "denominator": 11,
+          "numerator": 2,
+          "value": 0.18181818181818182
+        },
+        "tpr": {
+          "denominator": 3,
+          "numerator": 2,
+          "value": 0.6666666666666666
+        }
+      },
+      "Caucasian": {
+        "fpr": {
+          "denominator": 405,
+          "numerator": 53,
+          "value": 0.1308641975308642
+        },
+        "rows": 645,
+        "selection_rate": {
+          "denominator": 645,
+          "numerator": 134,
+          "value": 0.20775193798449612
+        },
+        "tpr": {
+          "denominator": 240,
+          "numerator": 81,
+          "value": 0.3375
+        }
+      },
+      "Hispanic": {
+        "fpr": {
+          "denominator": 81,
+          "numerator": 11,
+          "value": 0.13580246913580246
+        },
+        "rows": 141,
+        "selection_rate": {
+          "denominator": 141,
+          "numerator": 33,
+          "value": 0.23404255319148937
+        },
+        "tpr": {
+          "denominator": 60,
+          "numerator": 22,
+          "value": 0.36666666666666664
+        }
+      },
+      "Native American": {
+        "fpr": {
+          "denominator": 2,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "rows": 2,
+        "selection_rate": {
+          "denominator": 2,
+          "numerator": 0,
+          "value": 0.0
+        },
+        "tpr": {
+          "denominator": 0,
+          "numerator": 0,
+          "value": null
+        }
+      },
+      "Other": {
+        "fpr": {
+          "denominator": 68,
+          "numerator": 2,
+          "value": 0.029411764705882353
+        },
+        "rows": 97,
+        "selection_rate": {
+          "denominator": 97,
+          "numerator": 11,
+          "value": 0.1134020618556701
+        },
+        "tpr": {
+          "denominator": 29,
+          "numerator": 9,
+          "value": 0.3103448275862069
+        }
+      }
+    },
+    "worst_equalized_odds_all_groups": {
+      "driven_by": "tpr",
+      "gap": 0.3563218390804597,
+      "highest": {
+        "denominator": 3,
+        "group": {
+          "race": "Asian"
+        },
+        "numerator": 2,
+        "rows": 11,
+        "value": 0.6666666666666666
+      },
+      "lowest": {
+        "denominator": 29,
+        "group": {
+          "race": "Other"
+        },
+        "numerator": 9,
+        "rows": 97,
+        "value": 0.3103448275862069
+      }
+    }
+  },
+  "screened_rows": 6172,
+  "seed": 42,
+  "supported_groups": [
+    "African-American",
+    "Caucasian",
+    "Hispanic",
+    "Other"
+  ],
+  "training_rows": 4320
+}

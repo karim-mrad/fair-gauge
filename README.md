@@ -197,15 +197,40 @@ bootstrap intervals, and the rows sampled for the model explanation. Each audit
 records its settings, seed, and data details, and the JSON export and PDF report
 include them.
 
-The validation studies compare FairGauge with independent calculations and other
-fairness tools on COMPAS, UCI Bank Marketing, UCI Adult, Student Performance, and
-generated data. To rerun the cross-dataset study:
+### Reproduce the case studies
+
+The paper's three case studies rerun with one command from a clone of the
+repository, after `pip install ".[dev]"`. Every study uses seed 42.
 
 ```powershell
-python -m experiments.phase6 --download --output reports/phase6-fresh
+python -m experiments.case_studies --download
 ```
 
-Results and limits are described in
+Use `--study equipment`, `--study public` or `--study compas` to run one study.
+`--download` fetches the public datasets the first time and keeps them in
+`data/raw`. Each file is checked against a fixed SHA-256 hash, and none of them is
+stored in the repository (see [examples/README.md](examples/README.md) for
+sources and licences).
+
+| Study | Data | Runtime |
+|---|---|---|
+| 1. Equipment maintenance | Synthetic CSV in `examples/` | about 4 s |
+| 2. Adult and Student Performance | UCI, downloaded | about 35 s |
+| 3. COMPAS | ProPublica, downloaded | under 1 s |
+
+Runtimes were measured on a Windows 11 PC with Python 3.11, not counting
+downloads. Results go to `reports/case-studies/<study>/`. Each folder holds
+`results.json`, the figures and reports, a `reproducibility-manifest.json` with
+package versions and file hashes, and `comparison.json`, which compares the run
+with the recorded results in `experiments/case_studies/expected/`. The script
+stops if the output folder already has results, unless you add `--overwrite`.
+
+If Python reports an expired certificate while downloading, run
+`pip install certifi` and try again.
+
+The validation studies compare FairGauge with independent calculations and other
+fairness tools on COMPAS, UCI Bank Marketing, UCI Adult, Student Performance, and
+generated data. Results and limits are described in
 [Scientific validation](docs/phase6-scientific-validation.md),
 [Methodology review](docs/phase7-final-validation.md), and
 [Comparable tools](docs/software-tool-comparison.md).

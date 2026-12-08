@@ -15,7 +15,7 @@ from sklearn.model_selection import train_test_split
 from fair_gauge.config import AuditConfig
 from fair_gauge.workflows import CLASSIFIERS, train_and_audit
 
-from examples.dataset_independence import BANK_AGE_EDGES, BANK_FEATURE_TYPES, DATASETS, dataset_path
+from experiments.dataset_independence import BANK_AGE_EDGES, BANK_FEATURE_TYPES, DATASETS, dataset_path
 from experiments.fidelity_validation import checked_explanations, positive_index, sampled_ids
 from experiments.metric_validation import RESAMPLES, SEED, check_metrics, require
 

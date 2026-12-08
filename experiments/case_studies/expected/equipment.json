@@ -1,0 +1,213 @@
+{
+  "cutoffs": [
+    {
+      "cutoff": 0.6,
+      "flagged": 6,
+      "gaps": {
+        "accuracy_difference": 0.33333333333333337,
+        "demographic_parity_difference": 0.3333333333333333,
+        "disparate_impact_ratio": 0.5,
+        "equal_opportunity_difference": 0.6666666666666667,
+        "equalized_odds_difference": 0.6666666666666667,
+        "predictive_parity_difference": 0.25
+      },
+      "groups": {
+        "North": {
+          "fpr": {
+            "denominator": 3,
+            "interval": [
+              0.06149194472039621,
+              0.7923403991979522
+            ],
+            "numerator": 1,
+            "value": 0.3333333333333333
+          },
+          "precision": {
+            "denominator": 4,
+            "interval": [
+              0.30064184258240184,
+              0.9544127391902995
+            ],
+            "numerator": 3,
+            "value": 0.75
+          },
+          "selection_rate": {
+            "denominator": 6,
+            "interval": [
+              0.299993315138392,
+              0.9032285888942195
+            ],
+            "numerator": 4,
+            "value": 0.6666666666666666
+          },
+          "tpr": {
+            "denominator": 3,
+            "interval": [
+              0.4385029682449546,
+              1.0
+            ],
+            "numerator": 3,
+            "value": 1.0
+          }
+        },
+        "South": {
+          "fpr": {
+            "denominator": 3,
+            "interval": [
+              0.06149194472039621,
+              0.7923403991979522
+            ],
+            "numerator": 1,
+            "value": 0.3333333333333333
+          },
+          "precision": {
+            "denominator": 2,
+            "interval": [
+              0.09453120573423074,
+              0.9054687942657693
+            ],
+            "numerator": 1,
+            "value": 0.5
+          },
+          "selection_rate": {
+            "denominator": 6,
+            "interval": [
+              0.09677141110578041,
+              0.700006684861608
+            ],
+            "numerator": 2,
+            "value": 0.3333333333333333
+          },
+          "tpr": {
+            "denominator": 3,
+            "interval": [
+              0.06149194472039621,
+              0.7923403991979522
+            ],
+            "numerator": 1,
+            "value": 0.3333333333333333
+          }
+        }
+      },
+      "rows": 12
+    },
+    {
+      "cutoff": 0.8,
+      "flagged": 3,
+      "gaps": {
+        "accuracy_difference": 0.16666666666666674,
+        "demographic_parity_difference": 0.16666666666666666,
+        "disparate_impact_ratio": 0.5,
+        "equal_opportunity_difference": 0.3333333333333333,
+        "equalized_odds_difference": 0.3333333333333333,
+        "predictive_parity_difference": 0.0
+      },
+      "groups": {
+        "North": {
+          "fpr": {
+            "denominator": 3,
+            "interval": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ],
+            "numerator": 0,
+            "value": 0.0
+          },
+          "precision": {
+            "denominator": 2,
+            "interval": [
+              0.34238022750665303,
+              1.0
+            ],
+            "numerator": 2,
+            "value": 1.0
+          },
+          "selection_rate": {
+            "denominator": 6,
+            "interval": [
+              0.09677141110578041,
+              0.700006684861608
+            ],
+            "numerator": 2,
+            "value": 0.3333333333333333
+          },
+          "tpr": {
+            "denominator": 3,
+            "interval": [
+              0.2076596008020477,
+              0.9385080552796037
+            ],
+            "numerator": 2,
+            "value": 0.6666666666666666
+          }
+        },
+        "South": {
+          "fpr": {
+            "denominator": 3,
+            "interval": [
+              5.551115123125783e-17,
+              0.5614970317550454
+            ],
+            "numerator": 0,
+            "value": 0.0
+          },
+          "precision": {
+            "denominator": 1,
+            "interval": [
+              0.20654931437723745,
+              1.0
+            ],
+            "numerator": 1,
+            "value": 1.0
+          },
+          "selection_rate": {
+            "denominator": 6,
+            "interval": [
+              0.030053369748306635,
+              0.5635028221864702
+            ],
+            "numerator": 1,
+            "value": 0.16666666666666666
+          },
+          "tpr": {
+            "denominator": 3,
+            "interval": [
+              0.06149194472039621,
+              0.7923403991979522
+            ],
+            "numerator": 1,
+            "value": 0.3333333333333333
+          }
+        }
+      },
+      "rows": 12
+    }
+  ],
+  "hand_check_passed": true,
+  "seed": 42,
+  "warnings": [
+    "BOOTSTRAP_UNAVAILABLE: equal_opportunity_difference. A rate is at the boundary (0 or 1).",
+    "BOOTSTRAP_UNAVAILABLE: equalized_odds_difference. A rate is at the boundary (0 or 1).",
+    "LOW_DENOMINATOR: overall fnr uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: overall fpr uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: overall precision uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: overall tpr uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'North'} accuracy uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'North'} fnr uses 3 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'North'} fpr uses 3 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'North'} precision uses 4 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'North'} selection_rate uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'North'} tpr uses 3 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'South'} accuracy uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'South'} fnr uses 3 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'South'} fpr uses 3 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'South'} precision uses 2 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'South'} selection_rate uses 6 rows. The configured minimum is 10.",
+    "LOW_DENOMINATOR: {'depot': 'South'} tpr uses 3 rows. The configured minimum is 10.",
+    "SMALL_GROUP: {'depot': 'North'} has 6 rows. The configured minimum is 30.",
+    "SMALL_GROUP: {'depot': 'South'} has 6 rows. The configured minimum is 30.",
+    "WIDE_INTERVAL: accuracy_difference spans 83.3 percentage points. This interval gives limited precision about the gap.",
+    "WIDE_INTERVAL: demographic_parity_difference spans 100.0 percentage points. This interval gives limited precision about the gap.",
+    "WIDE_INTERVAL: predictive_parity_difference spans 100.0 percentage points. This interval gives limited precision about the gap."
+  ]
+}

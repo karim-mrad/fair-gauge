@@ -1,13 +1,12 @@
-"""Load the two official, checksum-pinned UCI archives for Phase 6."""
+"""Load the two official, checksum-pinned UCI archives for case study 2."""
 
 from dataclasses import dataclass
 from io import BytesIO
-from urllib.request import urlopen
 from zipfile import ZipFile
 
 import pandas as pd
 
-from experiments.freeze_compas_baselines import digest
+from experiments.common import digest, fetch
 
 
 ARCHIVES = {
@@ -53,8 +52,7 @@ def archive_path(key, directory, download):
     if not download:
         raise FileNotFoundError(f"Supply the pinned {key}.zip or run with --download.")
     from hashlib import sha256
-    with urlopen(url, timeout=45) as response:
-        data = response.read()
+    data = fetch(url)
     if sha256(data).hexdigest() != expected:
         raise ValueError(f"The authoritative {key} archive has changed.")
     destination.parent.mkdir(parents=True, exist_ok=True)

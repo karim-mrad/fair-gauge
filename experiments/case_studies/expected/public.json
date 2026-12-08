@@ -1,0 +1,504 @@
+{
+  "adult": {
+    "models": {
+      "Decision Tree": {
+        "accuracy": 0.8161660831644247,
+        "demographic_parity_difference": 0.25150944652042867,
+        "equalized_odds_difference": 0.3,
+        "group_counts": [
+          {
+            "group": {
+              "race": "Black",
+              "sex": "Male"
+            },
+            "rows": 808
+          },
+          {
+            "group": {
+              "race": "White",
+              "sex": "Male"
+            },
+            "rows": 9561
+          },
+          {
+            "group": {
+              "race": "White",
+              "sex": "Female"
+            },
+            "rows": 4385
+          },
+          {
+            "group": {
+              "race": "Asian-Pac-Islander",
+              "sex": "Male"
+            },
+            "rows": 309
+          },
+          {
+            "group": {
+              "race": "Black",
+              "sex": "Female"
+            },
+            "rows": 753
+          },
+          {
+            "group": {
+              "race": "Other",
+              "sex": "Male"
+            },
+            "rows": 89
+          },
+          {
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Male"
+            },
+            "rows": 93
+          },
+          {
+            "group": {
+              "race": "Asian-Pac-Islander",
+              "sex": "Female"
+            },
+            "rows": 171
+          },
+          {
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Female"
+            },
+            "rows": 66
+          },
+          {
+            "group": {
+              "race": "Other",
+              "sex": "Female"
+            },
+            "rows": 46
+          }
+        ],
+        "imported_matches_supplied": true,
+        "rows": 16281,
+        "worst_equalized_odds": {
+          "driven_by": "tpr",
+          "gap": 0.3,
+          "highest": {
+            "denominator": 16,
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Male"
+            },
+            "numerator": 12,
+            "rows": 93,
+            "value": 0.75
+          },
+          "lowest": {
+            "denominator": 20,
+            "group": {
+              "race": "Other",
+              "sex": "Male"
+            },
+            "numerator": 9,
+            "rows": 89,
+            "value": 0.45
+          }
+        }
+      },
+      "Logistic Regression": {
+        "accuracy": 0.8520361157177078,
+        "demographic_parity_difference": 0.24934565943346354,
+        "equalized_odds_difference": 0.46666666666666673,
+        "group_counts": [
+          {
+            "group": {
+              "race": "Black",
+              "sex": "Male"
+            },
+            "rows": 808
+          },
+          {
+            "group": {
+              "race": "White",
+              "sex": "Male"
+            },
+            "rows": 9561
+          },
+          {
+            "group": {
+              "race": "White",
+              "sex": "Female"
+            },
+            "rows": 4385
+          },
+          {
+            "group": {
+              "race": "Asian-Pac-Islander",
+              "sex": "Male"
+            },
+            "rows": 309
+          },
+          {
+            "group": {
+              "race": "Black",
+              "sex": "Female"
+            },
+            "rows": 753
+          },
+          {
+            "group": {
+              "race": "Other",
+              "sex": "Male"
+            },
+            "rows": 89
+          },
+          {
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Male"
+            },
+            "rows": 93
+          },
+          {
+            "group": {
+              "race": "Asian-Pac-Islander",
+              "sex": "Female"
+            },
+            "rows": 171
+          },
+          {
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Female"
+            },
+            "rows": 66
+          },
+          {
+            "group": {
+              "race": "Other",
+              "sex": "Female"
+            },
+            "rows": 46
+          }
+        ],
+        "imported_matches_supplied": true,
+        "rows": 16281,
+        "worst_equalized_odds": {
+          "driven_by": "tpr",
+          "gap": 0.46666666666666673,
+          "highest": {
+            "denominator": 5,
+            "group": {
+              "race": "Other",
+              "sex": "Female"
+            },
+            "numerator": 4,
+            "rows": 46,
+            "value": 0.8
+          },
+          "lowest": {
+            "denominator": 3,
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Female"
+            },
+            "numerator": 1,
+            "rows": 66,
+            "value": 0.3333333333333333
+          }
+        }
+      },
+      "Random Forest": {
+        "accuracy": 0.8461396720103188,
+        "demographic_parity_difference": 0.2619888202412474,
+        "equalized_odds_difference": 0.3375,
+        "group_counts": [
+          {
+            "group": {
+              "race": "Black",
+              "sex": "Male"
+            },
+            "rows": 808
+          },
+          {
+            "group": {
+              "race": "White",
+              "sex": "Male"
+            },
+            "rows": 9561
+          },
+          {
+            "group": {
+              "race": "White",
+              "sex": "Female"
+            },
+            "rows": 4385
+          },
+          {
+            "group": {
+              "race": "Asian-Pac-Islander",
+              "sex": "Male"
+            },
+            "rows": 309
+          },
+          {
+            "group": {
+              "race": "Black",
+              "sex": "Female"
+            },
+            "rows": 753
+          },
+          {
+            "group": {
+              "race": "Other",
+              "sex": "Male"
+            },
+            "rows": 89
+          },
+          {
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Male"
+            },
+            "rows": 93
+          },
+          {
+            "group": {
+              "race": "Asian-Pac-Islander",
+              "sex": "Female"
+            },
+            "rows": 171
+          },
+          {
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Female"
+            },
+            "rows": 66
+          },
+          {
+            "group": {
+              "race": "Other",
+              "sex": "Female"
+            },
+            "rows": 46
+          }
+        ],
+        "imported_matches_supplied": true,
+        "rows": 16281,
+        "worst_equalized_odds": {
+          "driven_by": "tpr",
+          "gap": 0.3375,
+          "highest": {
+            "denominator": 16,
+            "group": {
+              "race": "Amer-Indian-Eskimo",
+              "sex": "Male"
+            },
+            "numerator": 11,
+            "rows": 93,
+            "value": 0.6875
+          },
+          "lowest": {
+            "denominator": 20,
+            "group": {
+              "race": "Other",
+              "sex": "Male"
+            },
+            "numerator": 7,
+            "rows": 89,
+            "value": 0.35
+          }
+        }
+      }
+    },
+    "source_rows": 48842
+  },
+  "student": {
+    "models": {
+      "Decision Tree": {
+        "accuracy": 0.7307692307692307,
+        "demographic_parity_difference": 0.2573099415204678,
+        "equalized_odds_difference": 0.875,
+        "group_counts": [
+          {
+            "group": {
+              "school": "GP",
+              "sex": "F"
+            },
+            "rows": 36
+          },
+          {
+            "group": {
+              "school": "GP",
+              "sex": "M"
+            },
+            "rows": 36
+          },
+          {
+            "group": {
+              "school": "MS",
+              "sex": "F"
+            },
+            "rows": 39
+          },
+          {
+            "group": {
+              "school": "MS",
+              "sex": "M"
+            },
+            "rows": 19
+          }
+        ],
+        "imported_matches_supplied": true,
+        "rows": 130,
+        "worst_equalized_odds": {
+          "driven_by": "fpr",
+          "gap": 0.875,
+          "highest": {
+            "denominator": 8,
+            "group": {
+              "school": "MS",
+              "sex": "F"
+            },
+            "numerator": 7,
+            "rows": 39,
+            "value": 0.875
+          },
+          "lowest": {
+            "denominator": 1,
+            "group": {
+              "school": "GP",
+              "sex": "F"
+            },
+            "numerator": 0,
+            "rows": 36,
+            "value": 0.0
+          }
+        }
+      },
+      "Logistic Regression": {
+        "accuracy": 0.8153846153846154,
+        "demographic_parity_difference": 0.1578947368421053,
+        "equalized_odds_difference": 1.0,
+        "group_counts": [
+          {
+            "group": {
+              "school": "GP",
+              "sex": "F"
+            },
+            "rows": 36
+          },
+          {
+            "group": {
+              "school": "GP",
+              "sex": "M"
+            },
+            "rows": 36
+          },
+          {
+            "group": {
+              "school": "MS",
+              "sex": "F"
+            },
+            "rows": 39
+          },
+          {
+            "group": {
+              "school": "MS",
+              "sex": "M"
+            },
+            "rows": 19
+          }
+        ],
+        "imported_matches_supplied": true,
+        "rows": 130,
+        "worst_equalized_odds": {
+          "driven_by": "fpr",
+          "gap": 1.0,
+          "highest": {
+            "denominator": 6,
+            "group": {
+              "school": "GP",
+              "sex": "M"
+            },
+            "numerator": 6,
+            "rows": 36,
+            "value": 1.0
+          },
+          "lowest": {
+            "denominator": 1,
+            "group": {
+              "school": "GP",
+              "sex": "F"
+            },
+            "numerator": 0,
+            "rows": 36,
+            "value": 0.0
+          }
+        }
+      },
+      "Random Forest": {
+        "accuracy": 0.7769230769230769,
+        "demographic_parity_difference": 0.20760233918128657,
+        "equalized_odds_difference": 1.0,
+        "group_counts": [
+          {
+            "group": {
+              "school": "GP",
+              "sex": "F"
+            },
+            "rows": 36
+          },
+          {
+            "group": {
+              "school": "GP",
+              "sex": "M"
+            },
+            "rows": 36
+          },
+          {
+            "group": {
+              "school": "MS",
+              "sex": "F"
+            },
+            "rows": 39
+          },
+          {
+            "group": {
+              "school": "MS",
+              "sex": "M"
+            },
+            "rows": 19
+          }
+        ],
+        "imported_matches_supplied": true,
+        "rows": 130,
+        "worst_equalized_odds": {
+          "driven_by": "fpr",
+          "gap": 1.0,
+          "highest": {
+            "denominator": 6,
+            "group": {
+              "school": "GP",
+              "sex": "M"
+            },
+            "numerator": 6,
+            "rows": 36,
+            "value": 1.0
+          },
+          "lowest": {
+            "denominator": 1,
+            "group": {
+              "school": "GP",
+              "sex": "F"
+            },
+            "numerator": 0,
+            "rows": 36,
+            "value": 0.0
+          }
+        }
+      }
+    },
+    "source_rows": 649
+  }
+}

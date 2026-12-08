@@ -1,9 +1,7 @@
-"""Execute matched audits and explanation checks on two licensed UCI datasets."""
+"""Case study 2: matched audits and explanation checks on two licensed UCI datasets."""
 
-import argparse
 from dataclasses import replace
 import json
-from pathlib import Path
 from time import perf_counter
 from zipfile import ZipFile
 
@@ -16,19 +14,17 @@ from sklearn.pipeline import Pipeline
 from skops.io import dump
 from threadpoolctl import threadpool_limits
 
-from examples.dataset_independence import check_tables
-from experiments.freeze_compas_baselines import digest, read_json
-from experiments.phase2.common import fingerprint, save_json
-from experiments.remaining import receipt, verify_prior
+from experiments.common import digest, fingerprint, read_json, save_json
+from experiments.dataset_independence import check_tables
 from fair_gauge.config import AuditConfig
 from fair_gauge.core.attribution import AttributionLimits
 from fair_gauge.io.model_loader import inspect_model
 from fair_gauge.reporting.exporter import export_charts, export_json, export_pdf
 from fair_gauge.workflows import _prepare_features, audit_csv, import_and_audit, train_and_audit
 
+from . import SEED
 from .datasets import ARCHIVES, TARGET, load_dataset
 
-SEED = 6091
 RESAMPLES = 128
 CUTS = (.35, .65)
 ALGORITHMS = ("Logistic Regression", "Decision Tree", "Random Forest")
@@ -168,6 +164,7 @@ def run_study(out, study):
             "imported_artifact_sha256": expected, "reviewed_types": list(types),
             "training_explanations": _explain(fitted), "imported_explanations": _explain(imported),
             "oracle_comparison": _oracle(imported, study.groups),
+            "worst_equalized_odds": worst_equalized_odds(imported.result),
             "wall_seconds": {"train_and_audit": fit_seconds, "import_and_audit": import_seconds,
                              "audit_existing_predictions": prediction_seconds},
             "prediction_only_case_level": case.level,
@@ -200,35 +197,67 @@ def run_study(out, study):
     return {"dataset": study.profile(), "supported_models": result, "gradient_boosting": gradient}
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--data-dir", type=Path, default=Path("data/raw/phase6"))
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--download", action="store_true")
-    parser.add_argument("--verify-archive", action="store_true", help="Also check the private Phase 4–5 local archives.")
-    args = parser.parse_args(argv)
-    out = args.output
-    if not out.resolve().is_relative_to(Path("reports").resolve()):
-        raise ValueError("Place research output in a workbench reports directory.")
-    before = verify_prior() if args.verify_archive else None
+def _rate(estimate):
+    return {"numerator": estimate.numerator, "denominator": estimate.denominator, "value": estimate.value}
+
+
+def worst_equalized_odds(result):
+    """Name the two groups behind the equalized-odds gap and show their counts."""
+    gaps = {}
+    for key in ("tpr", "fpr"):
+        groups = [group for group in result.by_group if group.rates.get(key) and group.rates[key].value is not None]
+        if len(groups) < 2:
+            continue
+        high = max(groups, key=lambda group: group.rates[key].value)
+        low = min(groups, key=lambda group: group.rates[key].value)
+        gaps[key] = {"gap": high.rates[key].value - low.rates[key].value,
+                     "highest": {"group": high.group_values, "rows": high.row_count, **_rate(high.rates[key])},
+                     "lowest": {"group": low.group_values, "rows": low.row_count, **_rate(low.rates[key])}}
+    if not gaps:
+        return None
+    driver = max(gaps, key=lambda key: gaps[key]["gap"])
+    return {"driven_by": driver, **gaps[driver]}
+
+
+def checked_values(studies):
+    """Pick the values that the paper reports and that must match on a rerun."""
+    checked = {}
+    for key, study in studies.items():
+        models = {}
+        for algorithm, model in study["supported_models"].items():
+            audit = model["imported_and_supplied_audit"]
+            models[algorithm] = {
+                "rows": audit["rows"], "accuracy": audit["accuracy"],
+                "equalized_odds_difference": audit["gaps"]["equalized_odds_difference"],
+                "demographic_parity_difference": audit["gaps"]["demographic_parity_difference"],
+                "group_counts": audit["group_counts"], "worst_equalized_odds": model["worst_equalized_odds"],
+                "imported_matches_supplied": True,
+            }
+        checked[key] = {"source_rows": study["dataset"]["source_rows"], "models": models}
+    return checked
+
+
+def informational_values(studies):
+    """Values that depend on the machine, recorded but not compared."""
+    info = {}
+    for key, study in studies.items():
+        for algorithm, model in study["supported_models"].items():
+            info[f"{key} / {algorithm}"] = {
+                "seconds": model["wall_seconds"],
+                "max_local_reconstruction_error": max(
+                    model["training_explanations"]["maximum_local_reconstruction_error"],
+                    model["imported_explanations"]["maximum_local_reconstruction_error"]),
+            }
+    return info
+
+
+def run(out, *, data_dir, download):
+    """Run case study 2 and return the full results, the checked values and the machine-specific values."""
     with threadpool_limits(limits=1):
         studies = {}
         for key in ARCHIVES:
-            path = out / key / "study.json"
-            if path.exists():
-                studies[key] = read_json(path)
-                continue
-            study = load_dataset(key, args.data_dir, args.download)
-            studies[key] = run_study(path.parent, study)
-            save_json(path, studies[key])
-    if before is not None and before != verify_prior():
-        raise ValueError("Earlier evidence changed while running Phase 6.")
-    save_json(out / "results.json", {"seed": SEED, "n_resamples": RESAMPLES, "studies": studies})
-    receipt(out, sources=[Path("experiments/remaining.py"), *Path(__file__).parent.glob("*.py")],
-            prior=before, command=["python", "-m", "experiments.phase6", "--data-dir", str(args.data_dir),
-                                   "--output", str(out), *(["--download"] if args.download else []),
-                                   *(["--verify-archive"] if args.verify_archive else [])])
-
-
-if __name__ == "__main__":
-    main()
+            study = load_dataset(key, data_dir, download)
+            studies[key] = run_study(out / key, study)
+            save_json(out / key / "study.json", studies[key])
+    return {"seed": SEED, "n_resamples": RESAMPLES, "studies": studies}, checked_values(studies), \
+        informational_values(studies)

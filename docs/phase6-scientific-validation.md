@@ -45,10 +45,12 @@ These performance results describe their specified evaluation files. The all-int
 
 ## Reproduce
 
-Run from a Git clone of FairGauge with the development dependencies installed. The manifest records the source commit. Use `--download` to retrieve checksum-pinned UCI files on the first run and omit it to reuse cached archives. [Development setup](../README.md#install-on-windows)
+The tables above come from the earlier Phase 6 run, which used seed 6091. The case-study script now uses seed 42 for every study, and its recorded results are in `experiments/case_studies/expected/public.json`.
+
+Run from a Git clone of FairGauge with the development dependencies installed. The manifest records the source commit. Use `--download` to retrieve checksum-pinned UCI files on the first run and omit it to reuse cached archives. [Installation](../README.md#installation)
 
 ~~~
-python -m experiments.phase6 --download --output reports/phase6-fresh
+python -m experiments.case_studies --study public --download
 python -m pytest -q tests/test_phase3.py tests/test_workflows.py tests/test_model_explanation.py tests/test_fitted_explainability.py tests/test_reporting.py
 ~~~
 

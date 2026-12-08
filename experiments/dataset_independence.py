@@ -9,7 +9,6 @@ from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
 from zipfile import ZipFile
 
 import numpy as np
@@ -18,6 +17,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split
 from skops.io import dump
 
+from experiments.common import fetch
 from fair_gauge.audit import audit
 from fair_gauge.config import AuditConfig
 from fair_gauge.io.loader import load_csv
@@ -68,8 +68,7 @@ def dataset_path(name, data_dir, download):
         return path
     if not download:
         raise FileNotFoundError(f"{path} is missing. Run with --download or supply --data-dir.")
-    with urlopen(url, timeout=45) as response:
-        contents = response.read()
+    contents = fetch(url)
     if name == "bank":
         with ZipFile(BytesIO(contents)) as outer, ZipFile(BytesIO(outer.read("bank.zip"))) as bank:
             contents = bank.read(filename)
