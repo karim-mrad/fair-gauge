@@ -9,6 +9,6 @@ authors:
     family-names: Saleh
   - given-names: Nasam
     family-names: Hamede
-version: "1.1.0.dev0"
+version: "1.1.0"
 license: MIT
 repository-code: "https://github.com/karim-mrad/fair-gauge"
