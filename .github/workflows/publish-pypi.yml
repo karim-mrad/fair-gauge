@@ -1,0 +1,27 @@
+name: Publish FairGauge to PyPI
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+
+    steps:
+      - name: Download and verify the v1.1.0 wheel
+        shell: bash
+        run: |
+          mkdir -p dist
+          curl --fail --silent --show-error --location --retry 3 \
+            --output dist/fair_gauge-1.1.0-py3-none-any.whl \
+            https://github.com/karim-mrad/fair-gauge/releases/download/v1.1.0/fair_gauge-1.1.0-py3-none-any.whl
+          printf '%s  %s\n' '1a7ec3c5319082737abb6f5eca17c330bb5bcfae894d188b85f39af7debe4c9a' 'dist/fair_gauge-1.1.0-py3-none-any.whl' | sha256sum --check
+
+      - name: Publish wheel to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
