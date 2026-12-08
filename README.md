@@ -1,5 +1,7 @@
 # FairGauge
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24984709.svg)](https://doi.org/10.5281/zenodo.24984709)
+
 FairGauge is an offline desktop tool for auditing the fairness of binary
 classification models. It loads a CSV, takes predictions from it, from a model
 trained on it, or from a fitted model you import, and reports group rates, gaps,
@@ -306,4 +308,8 @@ runs it on Ubuntu and Windows with a 70% coverage gate on the core modules.
 ## License and Citation
 
 FairGauge is released under the [MIT license](LICENSE). To cite it, use
-[CITATION.cff](CITATION.cff).
+[CITATION.cff](CITATION.cff). Every release is archived on Zenodo:
+[doi:10.5281/zenodo.24984709](https://doi.org/10.5281/zenodo.24984709)
+cites all versions, and
+[doi:10.5281/zenodo.24984710](https://doi.org/10.5281/zenodo.24984710)
+cites v1.1.2.

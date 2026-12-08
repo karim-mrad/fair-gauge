@@ -11,6 +11,7 @@ authors:
     family-names: Hamede
 version: "1.1.2"
 date-released: "2026-12-08"
+doi: "10.5281/zenodo.24984709"
 abstract: >-
   FairGauge is a local desktop and Python tool for auditing binary classifiers
   for group and intersectional fairness. It reports group rates with counts and
