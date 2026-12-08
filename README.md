@@ -32,8 +32,8 @@ python -m fair_gauge
 ```
 
 `python -m fair_gauge` opens the desktop app. To install from PyPI instead, run
-`pip install fair-gauge`. To install the released wheel by hand, see
-[Windows installation and release verification](docs/phase8-release-candidate.md).
+`pip install fair-gauge`. Release wheels are also attached to each
+[GitHub release](https://github.com/karim-mrad/fair-gauge/releases).
 
 Install the development extras to run the tests. You can then verify the
 environment with:
@@ -241,11 +241,20 @@ stops if the output folder already has results, unless you add `--overwrite`.
 If Python reports an expired certificate while downloading, run
 `pip install certifi` and try again.
 
-The validation studies compare FairGauge with independent calculations and other
-fairness tools on COMPAS, UCI Bank Marketing, UCI Adult, Student Performance, and
-generated data. Results and limits are described in
-[Scientific validation](docs/phase6-scientific-validation.md),
-[Methodology review](docs/phase7-final-validation.md), and
+### Validation checks
+
+`experiments/validate_framework.py` checks FairGauge's numbers against
+independent calculations: fairness metrics against Fairlearn and hand counts,
+confidence intervals against their textbook formulas, and feature explanations
+against exact calculations. It also trains and audits models on two public UCI
+datasets (Bank Marketing and Rice, both CC BY 4.0):
+
+```powershell
+python -m experiments.validate_framework --download
+```
+
+It writes `reports/experimental-validation.json`. For how FairGauge compares
+with other fairness and explanation tools, see
 [Comparable tools](docs/software-tool-comparison.md).
 
 ## Output Formats
