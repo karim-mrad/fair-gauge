@@ -10,5 +10,18 @@ authors:
   - given-names: Nasam
     family-names: Hamede
 version: "1.1.1"
+date-released: "2026-12-08"
+abstract: >-
+  FairGauge is a local desktop and Python tool for auditing binary classifiers
+  for group and intersectional fairness. It reports group rates with counts and
+  confidence intervals, compares score cutoffs, explains individual predictions
+  with verified Shapley effects, and exports PDF and JSON reports that record
+  the settings, seed and software versions.
+keywords:
+  - fairness audit
+  - machine learning
+  - intersectional fairness
+  - explainability
+  - reproducibility
 license: MIT
 repository-code: "https://github.com/karim-mrad/fair-gauge"

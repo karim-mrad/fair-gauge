@@ -1,4 +1,5 @@
 from dataclasses import replace
+import hashlib
 import json
 
 import pytest
@@ -58,6 +59,7 @@ def test_export_preserves_baseline_breakdowns_and_exploration(tmp_path, dataset)
     engine_adapter.save_report(output, run, ("Region",), west, east, exploratory)
     report = json.loads(output.read_text(encoding="utf-8"))
     assert report["metadata"]["reference_group"] == {"Region": "West"}
+    assert report["metadata"]["dataset_sha256"] == hashlib.sha256(dataset.path.read_bytes()).hexdigest()
     assert report["metadata"]["review_limit_pp"] == 10
     assert report["metadata"]["score_rule"] is None
     assert report["overall"]["row_count"] == 4
@@ -94,6 +96,7 @@ def test_pdf_export_includes_fairness_summary_and_fitted_explanation(tmp_path, d
     assert "The review limit is 5 percentage points" in text
     assert "Global model explanation" in text
     assert "1 verified case from 1 selected audit row" in text
+    assert f"Input CSV SHA-256 {dataset.sha256}" in text
 
 
 def test_case_exports_keep_the_baseline_trace_and_source_row(tmp_path, dataset):
@@ -109,6 +112,7 @@ def test_case_exports_keep_the_baseline_trace_and_source_row(tmp_path, dataset):
     document = json.loads(report.read_text(encoding="utf-8"))
     assert document["source_row_id"] == 1
     assert document["audit"]["dataset_filename"] == dataset.path.name
+    assert document["audit"]["dataset_sha256"] == dataset.sha256
     assert document["audit"]["score_rule"] is None
     assert document["sensitive_groups"] == {"Region": "East"}
     assert document["technical"]["decision_trace"]["score"] == .8

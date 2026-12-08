@@ -3,7 +3,7 @@
 All notable changes to FairGauge are listed here. Versions follow
 [semantic versioning](https://semver.org/).
 
-## [1.1.1] - Unreleased
+## [1.1.1] - 2026-12-08
 
 ### Added
 - `python -m fair_gauge` starts the desktop app.
@@ -20,6 +20,8 @@ All notable changes to FairGauge are listed here. Versions follow
   operating system, package versions and `pip freeze` output.
 - `docs/user-guide.md`, a short guide to the desktop app, with a privacy and
   safety section.
+- Desktop audits record the SHA-256 of the input CSV. The JSON export, PDF
+  report and case explanations include it.
 
 ### Changed
 - Each audit now records the operating system and the versions of
@@ -31,6 +33,8 @@ All notable changes to FairGauge are listed here. Versions follow
   instead of 6091.
 - `experiments/dataset_independence.py` moved from `examples/` to
   `experiments/`.
+- `tests/test_phase3.py` is now `tests/test_attribution_limits_and_adjusted_bounds.py`.
+- The README's cutoff and export instructions now match the desktop app.
 - `experiments/validate_framework.py` runs on public data only.
 - Dataset downloads retry with the certifi certificate bundle when a Windows
   certificate store rejects a valid site.
@@ -71,5 +75,5 @@ FairAudit), published on PyPI as `fair-gauge`.
 - Tests on Windows and Linux in GitHub Actions with a 70% coverage gate on the
   core modules.
 
-[1.1.1]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...HEAD
+[1.1.1]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/karim-mrad/fair-gauge/releases/tag/v1.1.0

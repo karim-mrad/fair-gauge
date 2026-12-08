@@ -59,7 +59,8 @@ The [user guide](docs/user-guide.md) explains each step in more detail.
 5. Explore the results in **Overview**, **Groups & intersections**,
    **Disparities**, **Thresholds**, and **Model explanation**.
 6. Explain single predictions in **Case explanations**.
-7. Export the audit from **Results → Export**.
+7. Export the audit with **Export PDF**, **Export JSON**, or **Export charts**
+   at the bottom of the results page.
 
 Use **Session → Save session…** to store the CSV location and your choices, and
 **Open session…** to pick up where you left off.
@@ -111,10 +112,12 @@ checked against the model's probability.
 
 ## Comparing Cutoffs
 
-For runs with scores, open **Results → Compare cutoffs**. Enter values such as
-`0.4, 0.7`, choose the positive side of the cutoff, and select **Compare**. The
-table shows the main audit next to each alternative, with row counts, overall and
-group rates, disparities, and warnings. The main audit is not changed.
+For runs with scores, open the **Thresholds** tab. Choose the comparison
+operator, such as `>=`, enter a cutoff, and select **Apply cutoff**. The tab shows
+the selection rates, overall metrics, and group rates at that cutoff next to the
+main audit, with pairwise disparities and reliability notes. The main audit is
+not changed. To compare several cutoffs at once, use `run.compare_cutoffs` in the
+Python API.
 
 ## Importing Models
 
@@ -199,6 +202,8 @@ exact gap intervals instead of the default bootstrap.
 bootstrap intervals, and the rows sampled for the model explanation. Each audit
 records its settings, seed, data details, operating system, and the versions of
 Python and the main packages, and the JSON export and PDF report include them.
+Audits run in the desktop app also record the input CSV's filename and SHA-256,
+so you can check that a report came from a given file.
 
 To save a full snapshot of your environment (package versions and
 `pip freeze`) next to your results, run:
@@ -266,7 +271,7 @@ with other fairness and explanation tools, see
 - JSON session file
 - CSV cleaned copy after a header repair
 
-Exports use the current audit and the latest successful cutoff comparison.
+Exports use the current audit and the latest cutoff applied in **Thresholds**.
 Observed outcomes enable the confusion matrix.
 
 ## Robustness

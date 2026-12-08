@@ -121,8 +121,11 @@ resets your choices, and **Unload CSV** clears both.
 
 Every audit uses a random seed (42 by default) for the training split, the
 model, the bootstrap intervals and the rows sampled for the model explanation.
-The seed, the settings and the software versions are saved in the JSON export
-and the PDF report. The same file, settings and versions give the same results.
+The seed, the settings, the software versions and the SHA-256 of the input CSV
+are saved in the JSON export and the PDF report. The same file, settings and
+versions give the same results. To check that a report came from a given file,
+compare its SHA-256 with the output of `Get-FileHash <file>.csv` (Windows) or
+`sha256sum <file>.csv` (Linux).
 
 ## 8. Privacy and safety
 

@@ -2,6 +2,7 @@
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, replace
+from hashlib import sha256
 from itertools import combinations
 from pathlib import Path
 
@@ -32,6 +33,7 @@ class Dataset:
     data: pd.DataFrame
     profile: DatasetProfile
     repair: CleanedCsv | None = None
+    sha256: str | None = None
 
 
 @dataclass
@@ -96,22 +98,30 @@ class ModelSettings:
     artifact: ModelArtifact | None = None
 
 
+def file_sha256(path: Path) -> str:
+    """Return the SHA-256 of a file, so an audit can name the exact CSV it used."""
+    digest = sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def open_and_profile(path: Path) -> Dataset:
     data = load_csv(path)
-    return Dataset(path, data, profile_dataset(data))
+    return Dataset(path, data, profile_dataset(data), sha256=file_sha256(path))
 
 
 def inspect_and_profile(path: Path) -> Dataset | HeaderRepair:
     data = read_csv_for_inspection(path)
     if isinstance(data, HeaderRepair):
         return data
-    return Dataset(path, data, profile_dataset(data))
+    return Dataset(path, data, profile_dataset(data), sha256=file_sha256(path))
 
 
 def save_repaired_dataset(path: Path, cleaned: CleanedCsv) -> Dataset:
-    dataset = Dataset(path, cleaned.data, profile_dataset(cleaned.data), cleaned)
     cleaned.save(path)
-    return dataset
+    return Dataset(path, cleaned.data, profile_dataset(cleaned.data), cleaned, sha256=file_sha256(path))
 
 
 def suggest_labels(dataset: Dataset, column: str) -> tuple[str, str] | None:
@@ -185,6 +195,8 @@ def run_model_engine(
 
 def _complete_run(dataset: Dataset, config: AuditConfig, run: AuditRun) -> CompletedAudit:
     metadata = {**run.result.metadata, "dataset_filename": dataset.path.name}
+    if dataset.sha256 is not None:
+        metadata["dataset_sha256"] = dataset.sha256
     if dataset.repair is not None:
         metadata["header_repair"] = {
             "source_filename": dataset.repair.source.name,

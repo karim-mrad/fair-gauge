@@ -67,7 +67,7 @@ def export_case(
         "format": "fair-gauge-case",
         "version": 1,
         "audit": {key: audit_metadata[key] for key in (
-            "dataset_filename", "source_row_id", "prediction_source", "prediction_column",
+            "dataset_filename", "dataset_sha256", "source_row_id", "prediction_source", "prediction_column",
             "target_column", "labels", "score_column", "score_scale", "score_rule", "sensitive_bins", "missing_policy",
             "model_provenance", "training_split", "feature_types", "header_repair", "versions",
         ) if key in audit_metadata},
@@ -168,6 +168,9 @@ def _run_details(result: AuditResult) -> list[tuple[str, object]]:
         ("Prediction source", sources.get(source, source or "Unavailable")),
         ("Observed outcome column", meta.get("target_column") or "Unavailable"),
     ]
+    for field, label in (("dataset_filename", "Input CSV"), ("dataset_sha256", "Input CSV SHA-256")):
+        if meta.get(field):
+            rows.append((label, meta[field]))
     for field, label in (("prediction_column", "Predicted label column"), ("score_column", "Score column")):
         if meta.get(field) is not None:
             rows.append((label, meta[field]))
