@@ -3,7 +3,7 @@
 All notable changes to FairGauge are listed here. Versions follow
 [semantic versioning](https://semver.org/).
 
-## [1.1.1] - 2026-12-08
+## [1.1.2] - 2026-12-08
 
 ### Added
 - `python -m fair_gauge` starts the desktop app.
@@ -39,8 +39,10 @@ All notable changes to FairGauge are listed here. Versions follow
 - `experiments/validate_framework.py` runs on public data only.
 - Dataset downloads retry with the certifi certificate bundle when a Windows
   certificate store rejects a valid site.
-- The PyPI workflow builds the package from the release tag when a GitHub
-  release is published, instead of uploading a fixed 1.1.0 wheel.
+- Releases are automatic. Pushing a version tag such as `v1.1.2` builds the
+  wheel and source archive from that tag, uploads them to PyPI and then
+  creates the GitHub release with these notes and both files attached. The
+  old workflow uploaded a fixed 1.1.0 wheel.
 
 ### Fixed
 - `experiments/validate_framework.py` runs again. Its checks had fallen behind
@@ -80,5 +82,5 @@ FairAudit), published on PyPI as `fair-gauge`.
 - Tests on Windows and Linux in GitHub Actions with a 70% coverage gate on the
   core modules.
 
-[1.1.1]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...v1.1.1
+[1.1.2]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...v1.1.2
 [1.1.0]: https://github.com/karim-mrad/fair-gauge/releases/tag/v1.1.0
