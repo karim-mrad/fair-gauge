@@ -40,7 +40,8 @@ jobs:
 
       - name: Run tests on Windows
         if: runner.os == 'Windows'
-        run: python -m coverage run --source=src/fair_gauge/core -m pytest -q -rs
+        # Native descriptor capture can disrupt Tcl/Tk on Windows.
+        run: python -m coverage run --source=src/fair_gauge/core -m pytest -q -rs --capture=sys
 
       - name: Check core coverage
         run: python -m coverage report --show-missing --fail-under=70
