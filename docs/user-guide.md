@@ -124,7 +124,21 @@ model, the bootstrap intervals and the rows sampled for the model explanation.
 The seed, the settings and the software versions are saved in the JSON export
 and the PDF report. The same file, settings and versions give the same results.
 
-## 8. Get help
+## 8. Privacy and safety
+
+- **Your data stays on your computer.** Audits, explanations and exports need
+  no network connection once FairGauge is installed.
+- **Only import `.skops` models from a source you trust.** FairGauge checks the
+  file's hash and asks you to review any unusual object types, but the hash
+  only shows that the file has not changed. It does not show who made it.
+- **Check reports before you share them.** PDF and JSON exports can include
+  small-group counts, source row IDs, scores and case details.
+- **Session files store local file paths** to your CSV and model, so they can
+  reveal folder names on your computer.
+- **A failed export never replaces an earlier file.** FairGauge writes to a
+  temporary file first and only replaces the old one when the write succeeds.
+
+## 9. Get help
 
 Report problems or ask questions on the
 [GitHub issue tracker](https://github.com/karim-mrad/fair-gauge/issues).
