@@ -150,8 +150,10 @@ def check_metrics(label, result, predicted, group_columns, observed=None):
             require(pair.reference_group == reference, f"{label} reference group changed")
             comparison = tuple(pair.comparison_group[name] for name in columns)
             current = measured[comparison]
-            if pair.metric == "disparate_impact_ratio":
-                expected = current["selection_rate"] / ref["selection_rate"] if ref["selection_rate"] > 0 else np.nan
+            if pair.metric.endswith("_ratio"):
+                # Every shared rate has a directed ratio; the selection-rate one is the disparate impact ratio.
+                rate = "selection_rate" if pair.metric == "disparate_impact_ratio" else pair.metric.removesuffix("_ratio")
+                expected = current[rate] / ref[rate] if ref[rate] > 0 else np.nan
             else:
                 rate = pair.metric.removesuffix("_difference")
                 expected = current[rate] - ref[rate]
@@ -164,7 +166,9 @@ def check_metrics(label, result, predicted, group_columns, observed=None):
         expected_pairs = {
             (comparison, name)
             for comparison in measured if comparison != key
-            for name in ("disparate_impact_ratio", *(f"{metric}_difference" for metric in metrics))
+            for metric in metrics
+            for name in (f"{metric}_difference",
+                         "disparate_impact_ratio" if metric == "selection_rate" else f"{metric}_ratio")
         }
         require(observed_pairs == expected_pairs and len(pairs) == len(expected_pairs), f"{label} named comparison identities")
     else:

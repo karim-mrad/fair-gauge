@@ -1,7 +1,8 @@
 """Check local prediction evidence against direct model scores and exact Shapley values."""
 
+from dataclasses import asdict
 from itertools import product
-from math import comb, factorial, fsum
+from math import comb, fsum
 
 import numpy as np
 import pandas as pd
@@ -15,6 +16,14 @@ from experiments.metric_validation import SEED, close, require
 
 CASE_COUNT = 8
 SIGN_TOLERANCE = 1e-8
+
+
+def without_timing(explanation):
+    """Return the explanation as a dict without its run time, which changes on every call."""
+    data = asdict(explanation)
+    computation = ((data.get("technical") or {}).get("attribution") or {}).get("computation") or {}
+    computation.pop("runtime_ms", None)
+    return data
 
 
 def positive_index(estimator, positive_label):
@@ -66,12 +75,16 @@ def checked_explanations(provider, ids, explain, *, positive_label, compare_exac
         terms = attribution["ranked_features"]
         effects = {item["feature"]: item["contribution"] for item in terms}
         require(effects.keys() == set(case.columns) and len(terms) == len(case.columns), f"{context} features")
-        require(attribution["units"] == "probability" and attribution["method"] == "reference_permutation_shapley",
+        # The core scores every subset when its budget allows, and otherwise samples
+        # forward and reverse permutations until the estimates are stable.
+        exact = attribution["exact_shapley"]
+        method = "reference_subset_shapley" if exact else "reference_permutation_shapley"
+        require(attribution["units"] == "probability" and attribution["method"] == method,
                 f"{context} method and units")
-        exact = len(case.columns) <= 3
-        require(attribution["exact_shapley"] == exact, f"{context} exactness flag")
-        require(attribution["permutations"] == (factorial(len(case.columns)) if exact else 8),
-                f"{context} permutation count")
+        convergence = attribution["convergence"]
+        require(exact == (convergence["status"] == "exact"), f"{context} exactness flag")
+        require(attribution["permutations"] == (0 if exact else 2 * convergence["independent_pairs"])
+                and (exact or attribution["permutations"] > 0), f"{context} permutation count")
         actual_probability = float(estimator.predict_proba(case)[0, class_index])
         recorded = possibilities.loc[index]
         close(attribution["baseline_probability"], direct_baseline, f"{context} reference probability")
@@ -98,12 +111,17 @@ def checked_explanations(provider, ids, explain, *, positive_label, compare_exac
             require(item["rank"] == rank and item["magnitude"] == abs(effect)
                     and item["direction"] == expected_direction, f"{context} rank, magnitude or direction")
         for item in [term for term in terms if term["contribution"] != 0][:3]:
-            sentence = f"{item['feature']} {item['direction']} the estimated probability."
+            # The plain view states each top effect as "<input> (up|down <amount> percentage points)".
+            points = abs(effects[item["feature"]]) * 100
+            amount = f"{points:.3g}" if points >= 0.01 else "less than 0.01"
+            direction = "up" if effects[item["feature"]] > 0 else "down"
+            name = item["feature"].replace("_", " ").strip() or item["feature"]
+            sentence = f"{name} ({direction} {amount} percentage points)"
             require(sentence in explanation.text, f"{context} plain wording differs from technical evidence")
             plain_statements += 1
 
         if index == ids[0]:
-            require(explain(index) == explanation, f"{context} repeat changed the evidence")
+            require(without_timing(explain(index)) == without_timing(explanation), f"{context} repeat changed the evidence")
             repeat_checks += 1
         if compare_exact:
             baseline, score, values = exact_shapley(estimator, reference, case, positive_label)

@@ -18,7 +18,8 @@ All notable changes to FairGauge are listed here. Versions follow
   that `equipment-maintenance.csv` is synthetic.
 - `python -m experiments.environment_snapshot` saves the Python version,
   operating system, package versions and `pip freeze` output.
-- `docs/user-guide.md`, a short guide to the desktop app.
+- `docs/user-guide.md`, a short guide to the desktop app, with a privacy and
+  safety section.
 
 ### Changed
 - Each audit now records the operating system and the versions of
@@ -36,9 +37,24 @@ All notable changes to FairGauge are listed here. Versions follow
 - The PyPI workflow builds the package from the release tag when a GitHub
   release is published, instead of uploading a fixed 1.1.0 wheel.
 
+### Fixed
+- `experiments/validate_framework.py` runs again. Its checks had fallen behind
+  the core:
+  - the metric check now covers the ratio FairGauge reports for every group
+    rate, not only the disparate impact ratio;
+  - the explanation check accepts exact subset attributions, which the core now
+    uses whenever its budget allows, and sampled ones otherwise;
+  - it checks the current plain-language wording ("up/down N percentage
+    points") and ignores the run time when comparing repeated explanations.
+
 ### Removed
 - Experiments that needed the private COMPAS research folder: Phase 2, 4 and 5,
   `remaining.py`, the frozen COMPAS baseline scripts and their tests.
+- The Phase 6, 7 and 8 reports in `docs/`, which described the removed
+  research phases and the 1.1.0 release check. The case studies, the user
+  guide and this changelog replace them.
+- `experiments/phase8_smoke.py` (a one-time check of the 1.1.0 wheel) and
+  `requirements/windows-314-validation.txt` (old Windows dependency pins).
 
 ## [1.1.0] - 2026-12-08
 

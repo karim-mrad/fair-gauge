@@ -3,7 +3,6 @@
 from dataclasses import asdict
 from hashlib import sha256
 from io import StringIO
-from urllib.request import urlopen
 from zipfile import ZipFile
 
 import numpy as np
@@ -15,6 +14,7 @@ from sklearn.model_selection import train_test_split
 from fair_gauge.config import AuditConfig
 from fair_gauge.workflows import CLASSIFIERS, train_and_audit
 
+from experiments.common import fetch
 from experiments.dataset_independence import BANK_AGE_EDGES, BANK_FEATURE_TYPES, DATASETS, dataset_path
 from experiments.fidelity_validation import checked_explanations, positive_index, sampled_ids
 from experiments.metric_validation import RESAMPLES, SEED, check_metrics, require
@@ -32,8 +32,7 @@ def load_rice(data_dir, download):
     if not path.is_file():
         if not download:
             raise FileNotFoundError(f"{path} is missing. Run with --download or supply --data-dir.")
-        with urlopen(RICE_URL, timeout=45) as source:
-            contents = source.read()
+        contents = fetch(RICE_URL)
         require(sha256(contents).hexdigest() == RICE_SHA256, "UCI Rice download did not match its checksum")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(contents)
