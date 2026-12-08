@@ -8,7 +8,7 @@ build-backend = "setuptools.build_meta"
 # Basic project information
 [project]
 name = "fair-gauge"
-version = "1.1.0"
+version = "1.1.1"
 description = "FairGauge, an offline fairness auditing tool for binary classification models"
 readme = "README.md"
 requires-python = ">=3.11"

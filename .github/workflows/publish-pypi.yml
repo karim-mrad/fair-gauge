@@ -1,27 +1,53 @@
 name: Publish FairGauge to PyPI
 
+# Runs when a GitHub release is published. It builds the package from the
+# release tag and uploads it to PyPI with Trusted Publishing (no API token).
+# "Run workflow" on the Actions tab can publish an existing tag by hand.
 on:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish, for example v1.1.1"
+        required: true
 
 permissions: {}
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
+      contents: read
       id-token: write
 
     steps:
-      - name: Download and verify the v1.1.0 wheel
-        shell: bash
-        run: |
-          mkdir -p dist
-          curl --fail --silent --show-error --location --retry 3 \
-            --output dist/fair_gauge-1.1.0-py3-none-any.whl \
-            https://github.com/karim-mrad/fair-gauge/releases/download/v1.1.0/fair_gauge-1.1.0-py3-none-any.whl
-          printf '%s  %s\n' '1a7ec3c5319082737abb6f5eca17c330bb5bcfae894d188b85f39af7debe4c9a' 'dist/fair_gauge-1.1.0-py3-none-any.whl' | sha256sum --check
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
 
-      - name: Publish wheel to PyPI
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Check that the tag matches the package version
+        shell: bash
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          version=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
+          if [ "v$version" != "$TAG" ]; then
+            echo "Tag $TAG does not match version $version in pyproject.toml." >&2
+            exit 1
+          fi
+
+      - name: Build the wheel and source archive
+        run: |
+          python -m pip install --upgrade build twine
+          python -m build
+          python -m twine check dist/*
+
+      - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

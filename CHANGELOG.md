@@ -1,0 +1,59 @@
+# Changelog
+
+All notable changes to FairGauge are listed here. Versions follow
+[semantic versioning](https://semver.org/).
+
+## [1.1.1] - Unreleased
+
+### Added
+- `python -m fair_gauge` starts the desktop app.
+- `python -m experiments.case_studies` reruns the paper's three case studies
+  with seed 42 and compares the results with the recorded values in
+  `experiments/case_studies/expected/`.
+- Case study 3 on ProPublica's COMPAS data, rebuilt on the public CSV. The data
+  is downloaded at run time and checked by SHA-256; it is not stored in the
+  repository.
+- `examples/quick_start.py`, the README's equipment example as a script.
+- `examples/README.md`, with the source and licence of each dataset. It notes
+  that `equipment-maintenance.csv` is synthetic.
+- `python -m experiments.environment_snapshot` saves the Python version,
+  operating system, package versions and `pip freeze` output.
+- `docs/user-guide.md`, a short guide to the desktop app.
+
+### Changed
+- Each audit now records the operating system and the versions of
+  scikit-learn, Fairlearn, skops, Matplotlib, ReportLab and FairGauge, in
+  addition to Python, NumPy, pandas, SciPy and statsmodels. The JSON export
+  and PDF report include them.
+- Case study 2 (UCI Adult and Student Performance) moved from
+  `experiments/phase6` to `experiments/case_studies` and now uses seed 42
+  instead of 6091.
+- `experiments/dataset_independence.py` moved from `examples/` to
+  `experiments/`.
+- `experiments/validate_framework.py` runs on public data only.
+- Dataset downloads retry with the certifi certificate bundle when a Windows
+  certificate store rejects a valid site.
+- The PyPI workflow builds the package from the release tag when a GitHub
+  release is published, instead of uploading a fixed 1.1.0 wheel.
+
+### Removed
+- Experiments that needed the private COMPAS research folder: Phase 2, 4 and 5,
+  `remaining.py`, the frozen COMPAS baseline scripts and their tests.
+
+## [1.1.0] - 2026-12-08
+
+First public release as FairGauge (earlier development used the name
+FairAudit), published on PyPI as `fair-gauge`.
+
+- Desktop app for auditing binary classifiers from existing predictions, a
+  model trained in the app (logistic regression, decision tree or random
+  forest), or an imported `.skops` model.
+- Group and intersectional fairness metrics with confidence intervals,
+  reliability warnings and cutoff comparison.
+- Case and model explanations with exact or sampled Shapley effects.
+- PDF, JSON, chart and session exports.
+- Tests on Windows and Linux in GitHub Actions with a 70% coverage gate on the
+  core modules.
+
+[1.1.1]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/karim-mrad/fair-gauge/releases/tag/v1.1.0
