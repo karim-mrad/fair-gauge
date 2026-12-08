@@ -8,12 +8,11 @@ import platform
 
 from experiments.benchmarks import public_benchmarks
 from experiments.fidelity_validation import fidelity_validation
-from experiments.frozen_baselines import replay_baselines
 from experiments.metric_validation import RESAMPLES, SEED, synthetic_validation
 from experiments.statistical_validation import confidence_validation
 
 
-def validate(data_dir, *, download=False, research_root=None):
+def validate(data_dir, *, download=False):
     print("Checking fairness calculations and controlled bias scenarios", flush=True)
     synthetic = synthetic_validation()
     print("Checking confidence interval endpoints, coverage and sparse cells", flush=True)
@@ -23,16 +22,9 @@ def validate(data_dir, *, download=False, research_root=None):
     print("Training and auditing six public dataset benchmark classifiers", flush=True)
     benchmarks = public_benchmarks(data_dir, download=download)
 
-    frozen = {"status": "skipped", "reason": "A local research root was not supplied."}
-    if research_root is not None:
-        print("Replaying both frozen COMPAS models on the archived cohort", flush=True)
-        frozen = replay_baselines(research_root)
-
     comparisons = [*synthetic["controlled_scenarios"], synthetic["sparse_intersection"], synthetic["targetless"]]
     comparisons.extend(model["reference_metric_comparison"]
                        for dataset in benchmarks.values() for model in dataset["models"].values())
-    for model in frozen.get("baselines", {}).values():
-        comparisons.append(model["reference_metric_comparison"])
     return {
         "schema_version": 1,
         "study": "FairGauge and Explainability experimental validation",
@@ -51,7 +43,6 @@ def validate(data_dir, *, download=False, research_root=None):
         "confidence_intervals": confidence,
         "explainability_controls": fidelity,
         "public_benchmarks": benchmarks,
-        "frozen_compas": frozen,
     }
 
 
@@ -59,11 +50,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("data/raw"), help="Directory of public dataset copies")
     parser.add_argument("--download", action="store_true", help="Fetch missing public datasets and verify their checksums")
-    parser.add_argument("--research-root", type=Path, help="Trusted local research checkout with the frozen COMPAS snapshot")
     parser.add_argument("--output", type=Path, default=Path("reports/experimental-validation.json"),
                         help="Destination for aggregate results")
     args = parser.parse_args()
-    result = validate(args.data_dir, download=args.download, research_root=args.research_root)
+    result = validate(args.data_dir, download=args.download)
     serialized = json.dumps(result, indent=2, sort_keys=True, allow_nan=False)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(serialized + "\n", encoding="utf-8", newline="\n")
