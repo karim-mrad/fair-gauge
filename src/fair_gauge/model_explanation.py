@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from math import fsum
 from random import Random
@@ -12,6 +13,7 @@ if TYPE_CHECKING:
 
 
 DEFAULT_MODEL_EXPLANATION_CASES = 64
+DEFAULT_GROUP_EXPLANATION_CASES = 32
 
 
 @dataclass(frozen=True)
@@ -31,6 +33,26 @@ class ModelExplanation:
     units: str | None = None
     reference: str | None = None
     ranked_features: tuple[FeatureImportance, ...] = ()
+
+
+@dataclass(frozen=True)
+class GroupAttribution:
+    feature: str
+    comparison_mean: float
+    reference_mean: float
+
+    @property
+    def difference(self) -> float:
+        return self.comparison_mean - self.reference_mean
+
+
+@dataclass(frozen=True)
+class GroupExplanation:
+    comparison_counts: tuple[int, int, int]
+    reference_counts: tuple[int, int, int]
+    score_difference: float | None
+    ranked_features: tuple[GroupAttribution, ...]
+    warnings: tuple[str, ...] = ()
 
 
 def _top_effects_text(ranked: tuple[FeatureImportance, ...], units: str | None) -> str:
@@ -115,3 +137,66 @@ def summarize_model(run: AuditRun, *, max_cases: int) -> ModelExplanation:
         approximate_rows=approximate, unconverged_rows=unconverged,
         units=units, reference=reference, ranked_features=ranked,
     )
+
+
+def compare_group_attributions(
+    run: AuditRun, comparison: Mapping, reference: Mapping, *, max_cases: int,
+) -> GroupExplanation:
+    """Compare signed mean effects for two disjoint cohorts using one fitted background."""
+    if run.model is None:
+        raise ValueError("Comparing feature effects requires a fitted model.")
+    if type(max_cases) is not int or max_cases < 1:
+        raise ValueError("Choose a positive number of cases per group.")
+    metadata = run.result.metadata
+    if (not comparison or comparison.keys() != reference.keys() or comparison == reference
+            or not comparison.keys() <= set(metadata["sensitive_columns"])):
+        raise ValueError("Choose two distinct groups in the same audited breakdown.")
+    digest = metadata["explanation_background"]["sha1"]
+    min_support = metadata["min_group_size"]
+    warnings = []
+
+    def summarize(group, label):
+        rows = run.rows
+        for column, value in group.items():
+            rows = rows.loc[rows[column].eq(value)]
+        ids = sorted(rows.index)
+        selected = min(max_cases, len(ids))
+        if selected < len(ids):
+            ids = Random(metadata["random_state"]).sample(ids, selected)
+        scores, values = [], {}
+        unconverged = 0
+        for row_id in ids:
+            case = run.explain(row_id)
+            if case.level != "verified_feature_effects" or case.technical is None:
+                continue
+            evidence = case.technical["attribution"]
+            if evidence["units"] != "probability" or evidence["background"]["sha1"] != digest:
+                raise ValueError("Group comparison requires the same probability scale and background for both groups.")
+            scores.append(case.technical["prediction"]["probability"])
+            for term in evidence["ranked_features"]:
+                values.setdefault(term["feature"], []).append(term["contribution"])
+            unconverged += evidence["convergence"]["status"] == "unconverged"
+        verified = len(scores)
+        if verified < min_support:
+            warnings.append(f"Low support: {label} has {verified:,} verified cases, "
+                            f"below the {min_support:,}-row warning threshold.")
+        if verified < selected:
+            warnings.append(f"{label.capitalize()} is missing feature evidence for {selected - verified:,} selected cases.")
+        if unconverged:
+            warnings.append(f"Sampling convergence was incomplete for {unconverged:,} cases in the {label}.")
+        counts = (len(rows), selected, verified)
+        if not verified:
+            return counts, None, {}
+        return counts, fsum(scores) / verified, {name: fsum(effects) / verified for name, effects in values.items()}
+
+    comp_counts, comp_score, comp_effects = summarize(comparison, "comparison group")
+    ref_counts, ref_score, ref_effects = summarize(reference, "reference group")
+    if comp_score is None or ref_score is None:
+        return GroupExplanation(comp_counts, ref_counts, None, (), tuple(warnings))
+    if comp_effects.keys() != ref_effects.keys():
+        raise ValueError("Verified cases did not report the same model inputs for both groups.")
+    ranked = tuple(sorted(
+        (GroupAttribution(name, value, ref_effects[name]) for name, value in comp_effects.items()),
+        key=lambda row: (-abs(row.difference), row.feature),
+    ))
+    return GroupExplanation(comp_counts, ref_counts, comp_score - ref_score, ranked, tuple(warnings))

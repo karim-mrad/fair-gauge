@@ -1,6 +1,6 @@
 """Translate the desktop workflow into the existing audit engine's contracts."""
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
 from itertools import combinations
@@ -13,6 +13,7 @@ from fair_gauge.config import AuditConfig, MissingDataPolicy
 from fair_gauge.core.reliability import disparity_warnings
 from fair_gauge.core.uncertainty import pairwise_rate_comparisons
 from fair_gauge.explainability import CaseExplanation
+from fair_gauge.fitted_explainability import DEFAULT_BACKGROUND_SIZE
 from fair_gauge.io.loader import (
     CleanedCsv, DatasetProfile, HeaderRepair, load_csv, profile_dataset, read_csv_for_inspection,
 )
@@ -62,8 +63,11 @@ class CompletedAudit:
     def scores(self) -> pd.Series:
         return self.rows["y_score"].dropna() if "y_score" in self.rows else pd.Series(dtype=float)
 
-    def explain(self, source_row: int) -> CaseExplanation:
-        return self.audit.explain(source_row)
+    def explain(
+        self, source_row: int, *, reference_group: Mapping[str, object] | None = None,
+        reference_rows: Sequence[int] | None = None,
+    ) -> CaseExplanation:
+        return self.audit.explain(source_row, reference_group=reference_group, reference_rows=reference_rows)
 
     def compare_groups(self, comparison: PerformanceSummary, reference: PerformanceSummary) -> dict[str, DisparityEstimate]:
         return compare_groups(
@@ -96,6 +100,9 @@ class ModelSettings:
     algorithm: str = "Logistic Regression"
     held_out_fraction: float = 0.2
     artifact: ModelArtifact | None = None
+    background_size: int = DEFAULT_BACKGROUND_SIZE
+    background_seed_offset: int = 0
+    background_from_audit: bool = False
 
 
 def file_sha256(path: Path) -> str:
@@ -168,17 +175,22 @@ def run_model_engine(
     dataset: Dataset, config: AuditConfig, settings: ModelSettings,
     *, on_worker_start: Callable[[ModelWorker], None] | None = None,
 ) -> CompletedAudit:
+    background = {
+        "background_size": settings.background_size,
+        "background_seed": config.random_state + settings.background_seed_offset,
+    }
     if settings.artifact is None:
         run = train_and_audit(
             dataset.data, config, algorithm=settings.algorithm, held_out_fraction=settings.held_out_fraction,
             feature_types=settings.feature_types, cutoff=settings.cutoff,
+            background_from_audit=settings.background_from_audit, **background,
         )
     else:
         artifact = settings.artifact
         run = import_and_audit(
             dataset.data, config, path=artifact.path, expected_digest=artifact.digest,
             trusted_types=artifact.trusted_types, feature_types=settings.feature_types, cutoff=settings.cutoff,
-            on_worker_start=on_worker_start,
+            on_worker_start=on_worker_start, **background,
         )
     metadata = run.result.metadata
     rule = metadata["score_rule"] or {}

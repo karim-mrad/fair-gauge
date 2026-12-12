@@ -6,8 +6,12 @@ from math import comb, fsum
 
 import numpy as np
 import pandas as pd
+from sklearn.cluster import KMeans
+from sklearn.preprocessing import StandardScaler
+from threadpoolctl import threadpool_limits
 
 from fair_gauge.config import AuditConfig
+from fair_gauge.core.attribution import AttributionLimits
 from fair_gauge.explainability import explain_case
 from fair_gauge.fitted_explainability import FittedModelExplainer
 from fair_gauge.workflows import CLASSIFIERS, audit_csv
@@ -31,15 +35,17 @@ def positive_index(estimator, positive_label):
 
 
 def exact_shapley(estimator, reference, case, positive_label):
-    """Enumerate all subsets for a fixed single-row reference."""
+    """Independently enumerate every subset, averaging predictions over the background."""
     columns = reference.columns.to_list()
     count = len(columns)
     masks = range(1 << count)
-    hybrids = pd.DataFrame({
-        name: [case[name].iat[0] if mask & (1 << j) else reference[name].iat[0] for mask in masks]
-        for j, name in enumerate(columns)
-    })
-    scores = estimator.predict_proba(hybrids)[:, positive_index(estimator, positive_label)]
+    target = positive_index(estimator, positive_label)
+    scores = [
+        float(estimator.predict_proba(reference.assign(**{
+            name: case[name].iat[0] for j, name in enumerate(columns) if mask & (1 << j)
+        }))[:, target].mean())
+        for mask in masks
+    ]
     effects = {}
     for j, name in enumerate(columns):
         bit = 1 << j
@@ -58,7 +64,7 @@ def sampled_ids(index, count=CASE_COUNT):
 def checked_explanations(provider, ids, explain, *, positive_label, compare_exact, label):
     estimator, reference = provider._estimator, provider._reference
     class_index = positive_index(estimator, positive_label)
-    direct_baseline = float(estimator.predict_proba(reference)[0, class_index])
+    direct_baseline = float(estimator.predict_proba(reference)[:, class_index].mean())
     errors, reconstruction, disagreements = [], [], 0
     top_matches, compared_signs, plain_statements = 0, 0, 0
     repeat_checks = 0
@@ -212,3 +218,69 @@ def fidelity_validation():
                 and trace["rule_matches_prediction"] and trace["predicted_class"] == expected_class,
                 "CSV cutoff evidence disagrees with the inclusive rule")
     return {"three_feature_exact": results, "csv_cutoff_controls": 2}
+
+
+def background_validation():
+    """Compare equal-size sets of real background representatives on fixed synthetic cases."""
+    rng = np.random.default_rng(SEED)
+    values = rng.normal(size=(108, 4))
+    values[:, 1] += .65 * values[:, 0]
+    frame = pd.DataFrame(values, columns=["signal", "correlate", "interaction", "other"])
+    pool, cases = frame.iloc[:96], frame.iloc[96:]
+    labels = ((pool["signal"] * pool["interaction"] + .8 * pool["correlate"] + .4 * pool["other"]) > 0).astype(int)
+    size = 16
+    matrix = StandardScaler().fit_transform(pool)
+    with threadpool_limits(limits=1):
+        clusters = KMeans(n_clusters=size, random_state=SEED, n_init=10).fit(matrix)
+    representatives = []
+    for label, center in enumerate(clusters.cluster_centers_):
+        members = np.flatnonzero(clusters.labels_ == label)
+        nearest = members[np.argmin(np.square(matrix[members] - center).sum(axis=1))]
+        # Repeated real rows give each cluster its empirical population weight.
+        representatives.extend([nearest] * len(members))
+    clustered = pool.iloc[representatives]
+
+    def verify_case(provider, index):
+        row = provider.evaluation_rows.loc[index]
+        result = explain_case(row.to_dict(), provider.metadata, model=provider)
+        require(result.level == "verified_feature_effects", "Background comparison lacked verified effects.")
+        attribution = result.technical_view["attribution"]
+        require(attribution["exact_shapley"], "The four-feature control must score all subsets.")
+        baseline, score, effects = exact_shapley(provider._estimator, provider._reference, cases.loc[[index]], 1)
+        close(attribution["baseline_probability"], baseline, "background mean")
+        close(row["y_score"], score, "fixed case probability")
+        terms = attribution["ranked_features"]
+        errors = [abs(item["contribution"] - effects[item["feature"]]) for item in terms]
+        for item in terms:
+            close(item["contribution"], effects[item["feature"]], "exact background feature contribution")
+        ranked = sorted(terms, key=lambda item: (-round(item["magnitude"], 12), item["feature"]))
+        return [item["feature"] for item in ranked], max(errors)
+
+    results = {}
+    for name, factory in CLASSIFIERS.items():
+        fitted = factory(random_state=SEED).fit(pool, labels)
+        random = FittedModelExplainer(fitted, cases, positive_label=1, background_pool=pool,
+                                      background_size=size, background_seed=SEED)
+        reversed_rows = FittedModelExplainer(fitted, cases.iloc[::-1], positive_label=1,
+                                             background_pool=pool.iloc[::-1],
+                                             background_size=size, background_seed=SEED)
+        kmeans = FittedModelExplainer(fitted, cases, positive_label=1, reference=clustered,
+                                     limits=AttributionLimits(max_exact_work=5_000_000))
+        require(random.metadata["explanation_background"] == reversed_rows.metadata["explanation_background"],
+                "Reordering rows changed the selected background.")
+        top_changed = top_three_changed = 0
+        maximum_error = 0.
+        for index in cases.index:
+            random_rank, random_error = verify_case(random, index)
+            kmeans_rank, kmeans_error = verify_case(kmeans, index)
+            reordered_rank, reordered_error = verify_case(reversed_rows, index)
+            require(reordered_rank == random_rank, "Reordering rows changed the feature ranking.")
+            maximum_error = max(maximum_error, random_error, kmeans_error, reordered_error)
+            top_changed += random_rank[0] != kmeans_rank[0]
+            top_three_changed += set(random_rank[:3]) != set(kmeans_rank[:3])
+        results[name] = {
+            "cases": len(cases), "feature_effects_compared": len(cases) * len(cases.columns) * 3,
+            "top_feature_changes": top_changed, "top_three_set_changes": top_three_changed,
+            "maximum_absolute_effect_error": maximum_error,
+        }
+    return {"background_representatives": size, "candidate_rows": len(pool), "models": results}

@@ -3,6 +3,7 @@
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from math import ceil
+from numbers import Integral
 from pathlib import Path
 
 import numpy as np
@@ -19,12 +20,15 @@ from sklearn.tree import DecisionTreeClassifier
 from .audit import audit_validated, with_threshold_results
 from .config import AuditConfig, MissingDataPolicy
 from .core.attribution import AttributionLimits
-from .explainability import CaseExplanation
-from .fitted_explainability import FittedModelExplainer
+from .explainability import CaseExplanation, _LocalBackground
+from .fitted_explainability import DEFAULT_BACKGROUND_SIZE, FittedModelExplainer
 from .io.loader import profile_dataset
 from .io.model_loader import inspect_model_details, load_trusted_model
-from .io.validation import ValidationResult, _label_key, _numbers, validate_dataset
-from .model_explanation import DEFAULT_MODEL_EXPLANATION_CASES, ModelExplanation, summarize_model
+from .io.validation import ValidationResult, _label_key, _native, _numbers, validate_dataset
+from .model_explanation import (
+    DEFAULT_GROUP_EXPLANATION_CASES, DEFAULT_MODEL_EXPLANATION_CASES, GroupExplanation, ModelExplanation,
+    compare_group_attributions, summarize_model,
+)
 from .model_runtime import ModelWorker, runtime_for
 from .results import AuditResult
 
@@ -48,17 +52,55 @@ class AuditRun:
         if isinstance(self.model, ModelWorker):
             self.model.close()
 
-    def explain(self, source_row: int) -> CaseExplanation:
+    def explain(
+        self, source_row: int, *, reference_group: Mapping[str, object] | None = None,
+        reference_rows: Sequence[int] | None = None,
+    ) -> CaseExplanation:
+        """Explain a case using the run background, a sampled audited group or exact audited rows."""
         if source_row not in self.rows.index:
             raise ValueError(f"Source row {source_row} is outside this audit's evaluation rows.")
+        background = self._local_background(reference_group, reference_rows)
         row = self.rows.loc[source_row].to_dict()
         if self.model is not None:
             row["case_id"] = source_row
-        return self.result.explain_case(row, model=self.model)
+        return self.result.explain_case(row, model=self.model, background=background)
+
+    def _local_background(
+        self, group: Mapping[str, object] | None, row_ids: Sequence[int] | None,
+    ) -> _LocalBackground | None:
+        if group is not None and row_ids is not None:
+            raise ValueError("Choose either a reference group or specific reference cases.")
+        if group is not None:
+            if (not group or not group.keys() <= set(self.result.metadata["sensitive_columns"])
+                    or not all(pd.api.types.is_scalar(value) for value in group.values())):
+                raise ValueError("Choose a reference group defined by the audited attributes.")
+            rows = self.rows
+            for column, value in group.items():
+                rows = rows.loc[rows[column].eq(value)]
+            if rows.empty:
+                raise ValueError("The reference group has no evaluated rows in this audit.")
+            group_values = {name: _native(value) for name, value in group.items()}
+            return _LocalBackground(tuple(map(int, rows.index)), group_values)
+        if row_ids is not None:
+            ids = tuple(row_ids)
+            if not ids or any(not isinstance(row, Integral) or isinstance(row, bool) for row in ids):
+                raise ValueError("Enter one or more whole reference row numbers.")
+            if len(set(ids)) != len(ids):
+                raise ValueError("Enter each reference row number once.")
+            for row in ids:
+                if row not in self.rows.index:
+                    raise ValueError(f"Reference row {row:,} is outside this audit's evaluated rows.")
+            return _LocalBackground(tuple(sorted(map(int, ids))))
+        return None
 
     def explain_model(self, *, max_cases: int = DEFAULT_MODEL_EXPLANATION_CASES) -> ModelExplanation:
         """Summarize feature effects for the baseline model on its audit rows."""
         return summarize_model(self, max_cases=max_cases)
+
+    def explain_group_difference(
+        self, comparison: Mapping, reference: Mapping, *, max_cases: int = DEFAULT_GROUP_EXPLANATION_CASES,
+    ) -> GroupExplanation:
+        return compare_group_attributions(self, comparison, reference, max_cases=max_cases)
 
     def compare_cutoffs(self, cutoffs: Sequence[float], *, operator: str) -> AuditResult:
         """Compare rules on this run's scores using the same audit settings."""
@@ -172,6 +214,8 @@ def train_and_audit(
     feature_types: Mapping[str, str], held_out_fraction: float = 0.2,
     cutoff: float | None = None, n_resamples: int = 1000,
     explanation_limits: AttributionLimits | None = None,
+    background_size: int = DEFAULT_BACKGROUND_SIZE, background_seed: int | None = None,
+    background_from_audit: bool = False,
 ) -> AuditRun:
     """Fit a binary classifier and audit its predictions on a disjoint holdout."""
     if config.target_column is None:
@@ -210,7 +254,9 @@ def train_and_audit(
     model.fit(training_features, labels.loc[train_ids])
     provider = FittedModelExplainer(
         model, evaluation_features, positive_label=positive_label,
-        reference=training_features.iloc[[0]], cutoff=cutoff, limits=explanation_limits,
+        cutoff=cutoff, limits=explanation_limits,
+        background_pool=None if background_from_audit else training_features,
+        background_size=background_size, background_seed=seed if background_seed is None else background_seed,
     )
     validated.metadata["training_split"] = {
         "training_rows": len(train_ids), "held_out_rows": len(test_ids),
@@ -228,6 +274,7 @@ def import_and_audit(
     feature_types: Mapping[str, str], trusted_types: tuple[str, ...] = (),
     expected_digest: str | None = None, cutoff: float | None = None, n_resamples: int = 1000,
     explanation_limits: AttributionLimits | None = None,
+    background_size: int = DEFAULT_BACKGROUND_SIZE, background_seed: int | None = None,
     on_worker_start: Callable[[ModelWorker], None] | None = None,
 ) -> AuditRun:
     """Score matching evaluation data with a local trusted fitted model."""
@@ -260,13 +307,18 @@ def import_and_audit(
         validated = _validate_model_inputs(data, config)
         kinds = _resolve_types(validated.cleaned_data, config.feature_columns, feature_types)
         features = _prepare_features(validated.cleaned_data, kinds)
+        seed = config.random_state if background_seed is None else background_seed
         if worker is None:
             provider = FittedModelExplainer(
                 estimator, features, positive_label=config.positive_label, cutoff=cutoff,
                 limits=explanation_limits, _artifact_sha256=digest,
+                background_size=background_size, background_seed=seed,
             )
         else:
-            worker.score(features, kinds, positive_label=config.positive_label, cutoff=cutoff, limits=explanation_limits)
+            worker.score(
+                features, kinds, positive_label=config.positive_label, cutoff=cutoff, limits=explanation_limits,
+                background_size=background_size, background_seed=seed,
+            )
             provider = worker
         return _finish_model_audit(validated, config, provider, kinds, n_resamples=n_resamples)
     except BaseException:

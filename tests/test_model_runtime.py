@@ -69,6 +69,12 @@ def test_desktop_can_score_and_explain_through_a_local_worker(tmp_path, monkeypa
         case = remote.explain(3)
         assert case.technical_view["verification"] == "fitted_model_replayed"
         assert case.technical_view["decision_trace"]["rule_matches_prediction"]
+        for options in ({"reference_rows": [1, 3]}, {"reference_group": {"region": "A"}}):
+            actual = remote.explain(3, **options).technical_view["attribution"]
+            expected = direct.explain(3, **options).technical_view["attribution"]
+            assert actual["background"] == expected["background"]
+            assert actual["baseline_probability"] == expected["baseline_probability"]
+            assert actual["ranked_features"] == expected["ranked_features"]
         assert remote.audit.explain_model().explained_rows == 2
         with pytest.raises(ValueError, match="outside this audit"):
             remote.explain(2)

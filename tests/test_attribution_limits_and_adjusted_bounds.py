@@ -73,9 +73,9 @@ def test_import_preserves_high_feature_bits_and_schema(tmp_path):
     result = run.explain(2)
     attr = result.technical_view["attribution"]
     assert attr["ranked_features"][0]["feature"] == "x71"
-    assert attr["ranked_features"][0]["contribution"] == 1
+    assert attr["ranked_features"][0]["contribution"] == .5
     assert attr["computation"]["original_features"] == 72
-    assert len(attr["reference_input"]["values"]) == 72
+    assert attr["background"]["rows"] == 8
     assert attr["probability_error"] == 0
     with pytest.raises(ValueError, match="x71"):
         import_and_audit(frame.drop(columns=["x71"]), config, path=path, feature_types={},
@@ -131,6 +131,23 @@ def test_compute_limit_stops_between_complete_pairs_and_reconstructs():
     assert diagnostic["permutations"] == 2 and diagnostic["status"] == "unconverged"
     assert diagnostic["stop_reason"] == "score_evaluation_limit"
     assert result.sum() == 1
+
+
+def test_multirow_background_counts_each_hybrid_against_the_budget():
+    frame = pd.DataFrame([[0., 0.], [1., 0.], [1., 1.]], columns=["a", "b"])
+    seen = []
+
+    def score(hybrids):
+        seen.append(len(hybrids))
+        return hybrids.to_numpy().mean(axis=1)
+
+    terms, budget, diagnostic = probability_effects(
+        frame, score, baseline=.25, probability=1., fitted_width=2, tree_work=0,
+        limits=AttributionLimits(max_score_evaluations=8),
+    )
+    assert budget["scored_rows"] == sum(seen) == 8
+    assert budget["background_rows"] == 2 and diagnostic["status"] == "exact"
+    np.testing.assert_allclose(terms, [.25, .5], rtol=0, atol=1e-12)
 
 
 def test_workspace_limit_preserves_verified_decision_trace():

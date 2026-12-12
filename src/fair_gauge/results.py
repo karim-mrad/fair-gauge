@@ -22,7 +22,7 @@ import json
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field
 
-from .explainability import CaseEvidenceProvider, CaseExplanation, explain_case
+from .explainability import CaseEvidenceProvider, CaseExplanation, _LocalBackground, explain_case
 
 @dataclass
 class ConfidenceInterval:
@@ -124,9 +124,10 @@ class AuditResult:
 
     def explain_case(
         self, row: Mapping[str, object], *, model: CaseEvidenceProvider | None = None,
+        background: _LocalBackground | None = None,
     ) -> CaseExplanation:
         """Explain a normalized evaluation row using the metadata for this audit."""
-        return explain_case(row, self.metadata, model=model)
+        return explain_case(row, self.metadata, model=model, background=background)
 
     def to_dict(self) -> dict:
         return asdict(self)

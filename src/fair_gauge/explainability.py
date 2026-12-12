@@ -76,9 +76,16 @@ class DecisionTrace:
         }
 
 
+@dataclass(frozen=True)
+class _LocalBackground:
+    row_ids: tuple[int, ...]
+    group: dict[str, object] | None = None
+
+
 class CaseEvidenceProvider(Protocol):
     def _explain(
         self, prediction: DecisionTrace, *, case_id: object, source: dict | None,
+        background: _LocalBackground | None = None,
     ) -> CaseExplanation:
         raise NotImplementedError("A case evidence provider must implement _explain.")
 
@@ -156,15 +163,19 @@ def _describe_decision(prediction: DecisionTrace) -> CaseExplanation:
 
 
 def explain_case(row: Mapping[str, object], metadata: Mapping[str, object], *,
-                 model: CaseEvidenceProvider | None = None) -> CaseExplanation:
+                 model: CaseEvidenceProvider | None = None,
+                 background: _LocalBackground | None = None) -> CaseExplanation:
     """Choose the strongest explanation supported by a normalized case and its run metadata."""
     prediction = _prediction(row, metadata)
     if model is None:
+        if background is not None:
+            raise ValueError("Choosing reference cases requires a fitted model.")
         explanation = _describe_decision(prediction)
     else:
         source = metadata.get("model_provenance")
+        options = {} if background is None else {"background": background}
         explanation = model._explain(
             prediction, case_id=row.get("case_id"),
-            source=dict(source) if isinstance(source, Mapping) else None,
+            source=dict(source) if isinstance(source, Mapping) else None, **options,
         )
     return replace(explanation, decision_trace=prediction)
