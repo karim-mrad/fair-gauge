@@ -1,6 +1,7 @@
 """Format audit results and case evidence for the desktop."""
 
 from ..explainability import CaseExplanation
+from ..fitted_explainability import BACKGROUND_SOURCES
 from ..results import AuditResult, ConfidenceInterval, RateEstimate
 
 
@@ -183,17 +184,30 @@ def technical_text(explanation: CaseExplanation) -> str:
                 method = f"Reference-based Shapley, exact across all {orders:,} feature orders"
             else:
                 method = f"Reference-based Shapley, approximate using {orders:,} feature orders"
-            reference = ("First evaluation row" if attribution["reference"] == "first_evaluation_row"
-                         else "Supplied reference row")
+            background = attribution.get("background")
+            if background and background["source"] != "supplied_reference":
+                source = BACKGROUND_SOURCES[background["source"]]
+                reference = f"{background['rows']:,} {source}"
+                if background["seed"] is not None:
+                    reference += f" (seed {background['seed']}, pool {background['pool_rows']:,})"
+            else:
+                reference = ("First evaluation row" if attribution["reference"] == "first_evaluation_row"
+                             else "Supplied reference row")
             row_id = attribution.get("reference_input", {}).get("row_id")
             if row_id is not None:
                 reference += f" (row {row_id})"
             lines.extend((
                 method,
                 f"Reference  {reference}",
-                f"Reference probability  {attribution['baseline_probability']:.8g}",
+                f"Mean reference probability  {attribution['baseline_probability']:.8g}",
                 f"Reconstructed probability  {attribution['reconstructed_probability']:.8g}",
             ))
+            if background and "group" in background:
+                group = ", ".join(f"{name} = {value}" for name, value in background["group"].items())
+                lines.append(f"Reference group  {group}")
+            if background and background.get("source_row_ids"):
+                row_ids = ", ".join(str(value) for value in background["source_row_ids"])
+                lines.append(f"Reference source rows  {row_ids}")
             if budget:
                 lines.append(f"Hybrid rows scored  {budget['scored_rows']:,} of {budget['limits']['max_score_evaluations']:,} allowed")
                 lines.append(f"Attribution runtime  {budget['runtime_ms']:.3f} ms")

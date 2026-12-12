@@ -93,6 +93,9 @@ class ResultsView:
         self.model_summary = None
         self.model_pending = None
         self.model_error = ""
+        self.group_summary = None
+        self.group_pending = None
+        self.group_error = None
         self.cases.reset()
 
     @property
@@ -255,25 +258,94 @@ class ResultsView:
             _, panel = card(parent, "Model explanation")
             if self.model_error:
                 message(panel, self.model_error, "error")
-            self.app.action(panel, "Explain model", self._explain_model, primary=True).pack(anchor="w")
+            self.app.action(panel, "Explain model", self._explain_model, primary=True,
+                            enabled=self.group_pending is None).pack(anchor="w")
         else:
             _, plain = card(parent, "Plain language")
             text(plain, summary.text)
             if summary.ranked_features:
                 _, technical = card(parent, "Technical evidence")
-                reference = summary.reference.replace("_", " ")
+                background = self.run.baseline.metadata["explanation_background"]
                 text(technical, f"{summary.explained_rows:,} verified of {summary.selected_rows:,} selected "
-                     f"and {summary.audited_rows:,} audited. Reference is the {reference}.", color=MUTED)
+                     f"and {summary.audited_rows:,} audited. Shared background: {background['rows']:,} rows "
+                     f"from {'training' if background['source'] == 'training_background' else 'the audit'}.",
+                     color=MUTED)
                 probability = summary.units == "probability"
                 scale = 100 if probability else 1
                 units = "percentage points" if probability else "log-odds"
                 rows = [(rank, item.feature, f"{item.mean_absolute_effect * scale:.4g}")
                         for rank, item in enumerate(summary.ranked_features, 1)]
                 data_table(technical, ("Rank", "Feature", f"Mean absolute effect ({units})"), rows, numeric=(0, 2))
+        self._group_explanation(parent)
+
+    def _group_explanation(self, parent):
+        _, panel = card(parent, "Compare feature effects between groups")
+        self._breakdown_picker(panel)
+        reference, comparison = self._indices()
+        if comparison is None:
+            message(panel, "A feature comparison needs two groups in the selected breakdown.")
+            return
+        names = [group_name(group.group_values) for group in self.groups]
+        candidates = [i for i in range(len(names)) if i != reference]
+        self._choose(panel, "Reference group", names, reference, self._set_reference, key="reference")
+        self._choose(panel, "Comparison group", [names[i] for i in candidates], candidates.index(comparison),
+                     lambda i: self._set_comparison(candidates[i]), key="comparison")
+        text(panel, "Compare signed average effects using the same background. This describes the model's "
+             "scores, not a gap in decision rates or evidence of causation.", color=MUTED)
+        key = (self.columns, comparison, reference)
+        if self.group_pending is not None:
+            message(panel, "Calculating feature effects for the selected pair…")
+        elif self.group_summary is not None and self.group_summary[0] == key:
+            summary = self.group_summary[1]
+            for name, counts in ((names[comparison], summary.comparison_counts), (names[reference], summary.reference_counts)):
+                audited, selected, verified = counts
+                text(panel, f"{name}: {verified:,} verified of {selected:,} selected ({audited:,} audited).", color=MUTED)
+            for warning in summary.warnings:
+                message(panel, warning, "warning")
+            if summary.score_difference is None:
+                message(panel, "Both groups need verified feature effects to compare model scores.")
+                return
+            text(panel, f"Mean score difference (comparison minus reference): {disparity_value(summary.score_difference)}.")
+            data_table(panel, ("Feature", "Comparison mean", "Reference mean", "Difference"),
+                       [(row.feature, disparity_value(row.comparison_mean), disparity_value(row.reference_mean),
+                         disparity_value(row.difference)) for row in summary.ranked_features], numeric=(1, 2, 3))
+        else:
+            if self.group_error is not None and self.group_error[0] == key:
+                message(panel, self.group_error[1], "error")
+            self.app.action(panel, "Compare group effects", lambda: self._compare_group_effects(key),
+                            enabled=self.model_pending is None).pack(anchor="w")
+
+    def _compare_group_effects(self, key):
+        run = self.run
+        if run is None or self.app.stale or self.group_pending is not None or self.model_pending is not None:
+            return
+        columns, comparison, reference = key
+        groups = run.breakdowns[columns].by_group
+        pending = object()
+        self.group_pending = pending
+        self.group_error = None
+        self._render_tab()
+
+        def finished(summary, error):
+            if self.group_pending is not pending:
+                return
+            self.group_pending = None
+            if self.run is not run or self.app.stale:
+                return
+            if error is None:
+                self.group_summary = (key, summary)
+            else:
+                self.group_error = (key, str(error))
+            if self.app.step == 3 and TABS[self.tab] == "Model explanation" and self.content.winfo_exists():
+                self._render_tab()
+
+        self.app.background(lambda: run.audit.explain_group_difference(
+            groups[comparison].group_values, groups[reference].group_values,
+        ), finished)
 
     def _explain_model(self):
         run = self.run
-        if run is None or self.app.stale or self.model_pending is not None:
+        if run is None or self.app.stale or self.model_pending is not None or self.group_pending is not None:
             return
         pending = object()
         self.model_pending = pending

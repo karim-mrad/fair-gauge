@@ -41,10 +41,18 @@ LABEL_FIELDS = ("positive", "negative")
 FEATURE_TYPES = ("Auto", "Numeric", "Categorical")
 GAP_METHODS = {label: method for method, label in GAP_INTERVAL_METHOD_LABELS.items()}
 OUTCOME_MAPPINGS = {label: rule for rule, label in OUTCOME_MAPPING_LABELS.items()}
+BACKGROUND_CHOICES = {
+    "Default sample (16 rows)": (16, 0, False),
+    "Smaller sample (8 rows)": (8, 0, False),
+    "Larger sample (32 rows)": (32, 0, False),
+    "Alternate sample (16 rows)": (16, 1, False),
+    "Held-out audit sample (16 rows)": (16, 0, True),
+}
 NEW_SESSION_DEFAULTS = {
     "algorithm": next(iter(CLASSIFIERS)), "holdout": "20", "model_cutoff": "",
     "train_features": "{}", "import_features": "{}", "model_path": "", "gap_method": next(iter(GAP_METHODS)),
     "review_limit_pp": "", "outcome_mapping": OUTCOME_MAPPING_LABELS["exact"],
+    "explanation_background": next(iter(BACKGROUND_CHOICES)),
 }
 
 
@@ -1023,14 +1031,25 @@ class AuditApp(tk.Tk):
             help_text="Optional. Enter 0 to 1 to predict the positive class at or above the cutoff. "
                       "Leave blank to use the classifier’s labels.",
         )
+        self.background_row = self._field(
+            parent, "explanation_background", "Explanation background", values=tuple(BACKGROUND_CHOICES),
+            help_text="Reproducibly sample up to the selected number of real rows. The default pool is training "
+                      "rows for a trained model or retained audit rows for an imported model. Predictions are unchanged.",
+        )
 
     def _show_model_controls(self, mode):
-        for row in (self.training_fields, self.import_fields, self.feature_fields, self.model_cutoff_row):
+        for row in (self.training_fields, self.import_fields, self.feature_fields,
+                    self.model_cutoff_row, self.background_row):
             row.pack_forget()
         fields = self.training_fields if mode == TRAIN_MODE else self.import_fields
         fields.pack(fill="x", pady=(0, 8))
         self.feature_fields.pack(fill="x", pady=(0, 8))
         self.model_cutoff_row.pack(fill="x", pady=(0, 8))
+        choices = tuple(name for name, (_, _, held_out) in BACKGROUND_CHOICES.items() if mode == TRAIN_MODE or not held_out)
+        self.field_widgets["explanation_background"].configure(values=choices)
+        if self._get("explanation_background") not in choices:
+            self.form["explanation_background"].set(choices[0])
+        self.background_row.pack(fill="x", pady=(0, 8))
         if mode == IMPORT_MODE:
             artifact = self.model_artifact
             saved_path = self._get("model_path")
@@ -1230,6 +1249,10 @@ class AuditApp(tk.Tk):
         cutoff = self._number("model_cutoff", "probability cutoff", float) if self._get("model_cutoff").strip() else None
         if cutoff is not None and not 0 <= cutoff <= 1:
             raise FieldError("model_cutoff", "Enter a probability cutoff between 0 and 1.")
+        choice = BACKGROUND_CHOICES.get(self._get("explanation_background"))
+        if choice is None or (choice[2] and mode != TRAIN_MODE):
+            raise FieldError("explanation_background", "Choose a background sample available for this model.")
+        background = dict(zip(("background_size", "background_seed_offset", "background_from_audit"), choice, strict=True))
         if mode == TRAIN_MODE:
             target = self._column("target")
             if target is None:
@@ -1242,11 +1265,11 @@ class AuditApp(tk.Tk):
             holdout = self._number("holdout", "held-out percentage", float)
             if not 0 < holdout < 100:
                 raise FieldError("holdout", "Enter a held-out percentage greater than 0 and less than 100.")
-            return engine.ModelSettings(features, cutoff, self._get("algorithm"), holdout / 100)
+            return engine.ModelSettings(features, cutoff, self._get("algorithm"), holdout / 100, **background)
         if self.model_artifact is None:
             raise FieldError("model_path", "Choose and approve a trusted fitted .skops model for this session.")
         features = self._parse_feature_types(self._get("import_features"))
-        return engine.ModelSettings(features, cutoff, artifact=self.model_artifact)
+        return engine.ModelSettings(features, cutoff, artifact=self.model_artifact, **background)
 
     def _show_field_error(self, error):
         for widget in self.field_errors.values():
@@ -1332,6 +1355,8 @@ class AuditApp(tk.Tk):
              (repr(config.negative_label) if config.negative_label is not None else "Infer from the data")),
             ("Sensitive attributes", " · ".join(config.sensitive_columns)),
         ]
+        if model:
+            settings.append(("Explanation background", self._get("explanation_background")))
         if config.outcome_mapping != "exact":
             settings.insert(3, ("Outcome mapping", f"{config.outcome_match_label!r} · "
                                 f"{OUTCOME_MAPPING_LABELS[config.outcome_mapping]}"))

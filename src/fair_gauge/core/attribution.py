@@ -1,4 +1,4 @@
-"""Budgeted single-reference probability-scale Shapley estimation."""
+"""Budgeted probability-scale Shapley estimation with an empirical background."""
 
 from collections import OrderedDict
 from collections.abc import Callable
@@ -79,30 +79,34 @@ class _ScoreShape:
 class _CoalitionScores:
     """Score batches of unique subsets with bounded storage for reusable masks."""
 
-    def __init__(self, pair: pd.DataFrame, predict: Callable, shape: _ScoreShape, limits: AttributionLimits):
-        self.pair = pair
+    def __init__(self, inputs: pd.DataFrame, predict: Callable, shape: _ScoreShape, limits: AttributionLimits):
+        self.inputs = inputs
+        self.background_rows = len(inputs) - 1
         self.predict = predict
         self.shape = shape
         self.limits = limits
-        self.columns = [pair[name].array for name in pair]
+        self.columns = [inputs[name].array for name in inputs]
         self.evaluations = 0
         self.peak_batch_rows = 0
         self.fixed: dict[int, float] = {}
         self.cache: OrderedDict[int, float] = OrderedDict()
         self.max_cached = min(2048, (limits.max_working_bytes // 8) // shape.estimated_mask_bytes)
         self.batch_rows = min(_SCORING_BATCH_ROWS, (limits.max_working_bytes // 2) // shape.estimated_score_row_bytes)
-        if self.batch_rows < 1:
-            raise AttributionBudgetError("The workspace limit cannot hold a hybrid input for this fitted model.")
+        self.batch_masks = self.batch_rows // self.background_rows
+        if self.batch_masks < 1:
+            raise AttributionBudgetError("The workspace limit cannot hold one coalition for this background sample.")
 
     @property
     def remaining(self) -> int:
-        return self.limits.max_score_evaluations - self.evaluations
+        return (self.limits.max_score_evaluations - self.evaluations) // self.background_rows
 
     @property
     def integer_type(self):
         return np.uint64 if self.shape.original <= 64 else object
 
     def _predict_batch(self, masks: list[int]) -> np.ndarray:
+        size = self.background_rows
+        background_positions = np.arange(size, dtype=np.intp)
         if self.shape.original <= 64:
             integers = np.asarray(masks, dtype=np.uint64)
             membership = (((integers >> j) & 1).astype(np.intp) for j in range(self.shape.original))
@@ -111,10 +115,10 @@ class _CoalitionScores:
             packed = np.frombuffer(encoded, dtype=np.uint8).reshape(len(masks), self.shape.mask_bytes)
             membership = (((packed[:, j // 8] >> (j % 8)) & 1).astype(np.intp) for j in range(self.shape.original))
         hybrids = pd.DataFrame({
-            name: column.take(indices)
-            for name, column, indices in zip(self.pair.columns, self.columns, membership, strict=True)
+            name: column.take(np.where(indices[:, None], size, background_positions).ravel())
+            for name, column, indices in zip(self.inputs.columns, self.columns, membership, strict=True)
         }, copy=False)
-        return self.predict(hybrids)
+        return self.predict(hybrids).reshape(len(masks), size).mean(axis=1)
 
     def scores(self, masks: np.ndarray, *, remember: bool = True) -> np.ndarray:
         values = np.empty(len(masks))
@@ -131,11 +135,12 @@ class _CoalitionScores:
         if len(pending) > self.remaining:
             raise AttributionBudgetError("The model evaluation limit cannot score another batch of complete paths.")
 
-        for start in range(0, len(pending), self.batch_rows):
-            positions, keys = zip(*pending[start:start + self.batch_rows], strict=True)
+        for start in range(0, len(pending), self.batch_masks):
+            positions, keys = zip(*pending[start:start + self.batch_masks], strict=True)
             estimates = self._predict_batch(list(keys))
-            self.evaluations += len(keys)
-            self.peak_batch_rows = max(self.peak_batch_rows, len(keys))
+            rows = len(keys) * self.background_rows
+            self.evaluations += rows
+            self.peak_batch_rows = max(self.peak_batch_rows, rows)
             values[list(positions)] = estimates
             if remember and self.max_cached:
                 for mask, estimate in zip(keys, estimates, strict=True):
@@ -151,9 +156,9 @@ def _check_endpoints(values: np.ndarray, baseline: float, probability: float) ->
         raise ValueError("The attribution endpoints did not reproduce the fitted scores.")
 
 
-def _exact_subset_count(shape: _ScoreShape, limits: AttributionLimits) -> int | None:
-    budget = min(limits.max_exact_subsets, limits.max_score_evaluations,
-                 limits.max_exact_work // shape.work_per_row,
+def _exact_subset_count(shape: _ScoreShape, limits: AttributionLimits, background_rows: int) -> int | None:
+    budget = min(limits.max_exact_subsets, limits.max_score_evaluations // background_rows,
+                 limits.max_exact_work // (shape.work_per_row * background_rows),
                  (limits.max_working_bytes // 4) // shape.estimated_mask_bytes)
     # Compare the budget's bit length before forming any exponential table.
     return 1 << shape.original if shape.original < min(budget.bit_length(), 63) else None
@@ -255,16 +260,18 @@ def _approximate(scorer: _CoalitionScores, baseline: float, probability: float) 
 
 
 def probability_effects(
-    pair: pd.DataFrame, predict: Callable, *, baseline: float, probability: float,
+    inputs: pd.DataFrame, predict: Callable, *, baseline: float, probability: float,
     fitted_width: int, tree_work: int, limits: AttributionLimits,
 ) -> tuple[np.ndarray, dict, dict]:
-    """Estimate single-reference contributions for the original model columns."""
-    shape = _ScoreShape(len(pair.columns), fitted_width, tree_work)
+    """Estimate contributions with background rows followed by the case to explain."""
+    if len(inputs) < 2:
+        raise ValueError("Provide at least one background row and one case to explain.")
+    shape = _ScoreShape(len(inputs.columns), fitted_width, tree_work)
     # The temporary vectors scale with original width, even if scoring is sparse.
     if shape.original * 128 > limits.max_working_bytes // 4:
         raise AttributionBudgetError("The workspace limit cannot hold the attribution vectors for this input width.")
-    solver = _CoalitionScores(pair, predict, shape, limits)
-    subsets = _exact_subset_count(shape, limits)
+    solver = _CoalitionScores(inputs, predict, shape, limits)
+    subsets = _exact_subset_count(shape, limits, solver.background_rows)
     if subsets is not None:
         effects = _exact(solver, subsets, baseline, probability)
         diagnostic = {
@@ -282,6 +289,7 @@ def probability_effects(
         "fitted_features": shape.fitted,
         "estimated_work_per_scored_row": shape.work_per_row,
         "exact_subsets": subsets,
+        "background_rows": solver.background_rows,
         "scored_rows": solver.evaluations,
         "largest_scoring_batch_rows": solver.peak_batch_rows,
         "limits": asdict(limits),

@@ -315,7 +315,8 @@ def test_desktop_runs_explains_and_exports_all_prediction_sources(app, monkeypat
             "confusion-matrix.png", "subgroup-selection-rates.png", "cutoff-comparison.png",
         }
 
-    _map(app, desktop.TRAIN_MODE, algorithm="Decision Tree", holdout="25")
+    _map(app, desktop.TRAIN_MODE, algorithm="Decision Tree", holdout="25",
+         explanation_background="Smaller sample (8 rows)")
     app.field_widgets["features"].invoke()
     feature_dialog, = (child for child in app.winfo_children() if isinstance(child, tk.Toplevel))
     options = dict(zip((column for column in data if column != "outcome"),
@@ -327,6 +328,7 @@ def test_desktop_runs_explains_and_exports_all_prediction_sources(app, monkeypat
     assert len(trained.rows) == 4
     assert trained.baseline.metadata["training_split"]["training_rows"] == 12
     assert trained.baseline.metadata["feature_types"] == {"amount": "numeric", "channel": "categorical"}
+    assert trained.baseline.metadata["explanation_background"]["rows"] == 8
     row = int(trained.rows.index[0])
     case = _explain(app, row)
     assert case.technical_view["verification"] == "fitted_model_replayed"
@@ -356,11 +358,19 @@ def test_desktop_runs_explains_and_exports_all_prediction_sources(app, monkeypat
     _finish(app, lambda: app.busy)
     imported = _run(app)
     assert imported.baseline.metadata["prediction_source"] == "imported_model"
+    assert imported.baseline.metadata["explanation_background"]["source"] == "audit_background"
+    assert imported.baseline.metadata["explanation_background"]["rows"] == 8
     assert imported.rows["y_pred"].tolist() == (model.predict(fitted_input) == 0).astype(int).tolist()
     assert _explain(app, 3).technical_view["verification"] == "fitted_model_replayed"
     imported_summary = _explain_model(app)
     assert imported_summary.explained_rows == len(data)
     assert imported_summary.ranked_features[0].feature == "amount"
+    _button(app.results.content, "Compare group effects").invoke()
+    _finish(app, lambda: app.results.group_pending is not None)
+    assert app.results.group_error is None
+    _, group_summary = app.results.group_summary
+    assert group_summary.comparison_counts == group_summary.reference_counts == (8, 8, 8)
+    assert group_summary.ranked_features[0].feature == "amount"
 
     session_path = tmp_path / "import.fair-gauge-session.json"
     monkeypatch.setattr(desktop.filedialog, "asksaveasfilename", lambda **_options: str(session_path))
@@ -420,6 +430,48 @@ def test_desktop_scores_only_and_stale_case_completion(app, monkeypatch, tmp_pat
         release.set()
     _finish(app, lambda: app.results.cases.pending is not None)
     assert app.results.cases.explanation is None
+
+
+def test_desktop_local_background_choices_and_case_export(app, monkeypatch, tmp_path):
+    csv = tmp_path / "evaluation.csv"
+    csv.write_text("region,outcome,amount\nA,0,1\nB,1,9\nA,0,2\nB,1,8\n", encoding="utf-8")
+    fitted = LogisticRegression().fit(pd.DataFrame({"amount": [1, 2, 8, 9]}), [0, 0, 1, 1])
+    model = tmp_path / "model.skops"
+    dump(fitted, model)
+    _open(app, monkeypatch, csv)
+    _map(app, desktop.IMPORT_MODE, target="outcome", group1="region", positive="1", negative="0")
+    monkeypatch.setattr(desktop.filedialog, "askopenfilename", lambda **_options: str(model))
+    monkeypatch.setattr(desktop.messagebox, "askyesno", lambda *_args, **_options: True)
+    app.field_widgets["model_path"].invoke()
+    _finish(app, lambda: app.busy)
+    _run(app)
+
+    default = _explain(app, 2)
+    case_view = app.results.cases
+    choice, group, entry = case_view.background_controls
+    assert choice.get() == "Audit background"
+    choice.set("Reference group")
+    choice.event_generate("<<ComboboxSelected>>")
+    case_view.explain_button.invoke()
+    assert "Choose a reference group" in case_view.error
+    group.set("region = A")
+    grouped = _explain(app, 2)
+    assert grouped.technical_view["attribution"]["background"]["source_row_ids"] == [1, 3]
+    assert grouped.decision_trace == default.decision_trace
+
+    choice, group, entry = case_view.background_controls
+    choice.set("Specific reference cases")
+    choice.event_generate("<<ComboboxSelected>>")
+    entry.insert(0, "4, 1")
+    selected = _explain(app, 2)
+    assert "Reference source rows  1, 4" in next(_widgets(case_view.evidence, tk.Text)).get("1.0", "end")
+    report = tmp_path / "case.json"
+    monkeypatch.setattr(desktop.filedialog, "asksaveasfilename", lambda **_options: str(report))
+    _button(case_view.evidence, "Save case JSON…").invoke()
+    saved = json.loads(report.read_text(encoding="utf-8"))
+    assert saved["technical"] == selected.technical_view
+    assert saved["technical"]["attribution"]["background"]["source_row_ids"] == [1, 4]
+    assert saved["audit"]["dataset_sha256"] == app.dataset.sha256
 
 
 def test_declining_an_import_does_not_approve_model_types(app, monkeypatch, tmp_path):

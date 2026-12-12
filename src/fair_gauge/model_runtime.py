@@ -18,7 +18,7 @@ import pandas as pd
 import sklearn
 
 from .core.attribution import AttributionLimits
-from .explainability import CaseExplanation, DecisionTrace
+from .explainability import CaseExplanation, DecisionTrace, _LocalBackground
 from .io.validation import _native
 
 
@@ -111,20 +111,28 @@ class ModelWorker:
     def score(
         self, features: pd.DataFrame, kinds: dict[str, str], *,
         positive_label: object, cutoff: float | None, limits: AttributionLimits | None,
+        background_size: int, background_seed: int,
     ) -> None:
         values = features.astype(object).where(features.notna(), None)
         reply = self._request(
             "score", columns=list(features.columns), case_ids=[_native(case) for case in features.index],
             rows=values.to_numpy().tolist(), kinds=kinds, positive_label=_native(positive_label), cutoff=cutoff,
             limits=None if limits is None else asdict(limits),
+            background_size=background_size, background_seed=background_seed,
         )
         self.evaluation_rows = pd.DataFrame(reply["rows"], index=features.index)
         self.metadata = reply["metadata"]
 
-    def _explain(self, prediction: DecisionTrace, *, case_id: object, source: dict | None) -> CaseExplanation:
+    def _explain(
+        self, prediction: DecisionTrace, *, case_id: object, source: dict | None,
+        background: _LocalBackground | None = None,
+    ) -> CaseExplanation:
         trace = asdict(prediction)
         trace["positive_label"] = _native(trace["positive_label"])
-        reply = self._request("explain", prediction=trace, case_id=_native(case_id), source=source)
+        reply = self._request(
+            "explain", prediction=trace, case_id=_native(case_id), source=source,
+            background=None if background is None else asdict(background),
+        )
         if reply["decision_trace"] is not None:
             reply["decision_trace"] = DecisionTrace(**reply["decision_trace"])
         return CaseExplanation(**reply)

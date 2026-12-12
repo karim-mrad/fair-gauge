@@ -14,7 +14,7 @@ def serve() -> None:
         import sklearn
 
         from .core.attribution import AttributionLimits
-        from .explainability import DecisionTrace
+        from .explainability import DecisionTrace, _LocalBackground
         from .fitted_explainability import FittedModelExplainer
         from .io.model_loader import load_trusted_model
         from .io.validation import _native
@@ -48,11 +48,16 @@ def serve() -> None:
                     provider = FittedModelExplainer(
                         estimator, features, positive_label=request["positive_label"], cutoff=request["cutoff"],
                         limits=None if limits is None else AttributionLimits(**limits), _artifact_sha256=digest,
+                        background_size=request["background_size"], background_seed=request["background_seed"],
                     )
                     result = {"rows": provider.evaluation_rows.to_dict("list"), "metadata": provider.metadata}
                 elif action == "explain" and provider is not None:
+                    background = request.get("background")
                     explanation = provider._explain(
                         DecisionTrace(**request["prediction"]), case_id=request["case_id"], source=request["source"],
+                        background=None if background is None else _LocalBackground(
+                            tuple(background["row_ids"]), background["group"],
+                        ),
                     )
                     result = asdict(explanation)
                 else:

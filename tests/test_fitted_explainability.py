@@ -129,7 +129,7 @@ def test_model_workflows_replay_both_views(classifier, imported, inputs, tmp_pat
     json.dumps(technical, allow_nan=False)
 
 
-def test_reference_permutation_shapley_splits_interaction_evenly():
+def test_background_shapley_splits_interaction_evenly():
     features = pd.DataFrame({"a": [0, 0, 1, 1], "b": [0, 1, 0, 1]})
     model = DecisionTreeClassifier(random_state=0).fit(features, [0, 0, 0, 1])
     provider = FittedModelExplainer(model, features, positive_label=1)
@@ -137,14 +137,14 @@ def test_reference_permutation_shapley_splits_interaction_evenly():
     result = AuditResult(summarize_performance(rows), provider.metadata)
     explanation = result.explain_case(rows.iloc[-1].to_dict(), model=provider)
     attribution = explanation.technical_view["attribution"]
-    assert attribution["reference"] == "first_evaluation_row"
-    assert attribution["baseline_probability"] == 0
-    assert [term["contribution"] for term in attribution["ranked_features"]] == [0.5, 0.5]
-    assert "first evaluation case" in explanation.text
+    assert attribution["reference"] == "audit_background"
+    assert attribution["background"]["rows"] == 4
+    assert attribution["baseline_probability"] == 0.25
+    assert [term["contribution"] for term in attribution["ranked_features"]] == [0.375, 0.375]
+    assert "4 retained audit rows" in explanation.text
     assert explanation.technical_view["decision_trace"]["applied_cutoff"] is None
     reference_view = result.explain_case(rows.iloc[0].to_dict(), model=provider)
-    assert "produced no feature effects" in reference_view.text
-    assert "percentage points" not in reference_view.text
+    assert [term["contribution"] for term in reference_view.technical_view["attribution"]["ranked_features"]] == [-.125, -.125]
 
 
 def test_wide_mixed_pipeline_uses_reproducible_orders_and_preserves_missingness():
@@ -260,11 +260,13 @@ def test_probability_replay_mismatch_falls_back_to_the_recorded_case(inputs, mon
     assert view.technical_view["decision_trace"]["score"] == recorded["y_score"]
 
 
-def test_fitted_explainer_requires_one_aligned_reference_row(inputs):
+def test_fitted_explainer_requires_aligned_nonempty_background_rows(inputs):
     train, labels, evaluation = inputs
     model = LogisticRegression().fit(train, labels)
-    with pytest.raises(ValueError, match="one reference row"):
-        FittedModelExplainer(model, evaluation, positive_label="approved", reference=train.iloc[:2])
+    with pytest.raises(ValueError, match="background rows with the same ordered model features"):
+        FittedModelExplainer(model, evaluation, positive_label="approved", reference=train.iloc[:0])
+    with pytest.raises(ValueError, match="background rows with the same ordered model features"):
+        FittedModelExplainer(model, evaluation, positive_label="approved", reference=train[train.columns[::-1]])
 
 def test_fitted_provider_rejects_unsupported_classifiers_and_schema(inputs):
     from sklearn.dummy import DummyClassifier

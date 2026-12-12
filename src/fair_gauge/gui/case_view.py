@@ -17,15 +17,25 @@ OUTCOMES = {
     "True negatives": (0, 0),
 }
 PAGE_SIZE = 25
+AUDIT_BACKGROUND = "Audit background"
+REFERENCE_GROUP = "Reference group"
+REFERENCE_CASES = "Specific reference cases"
 
 
 class CaseView:
     def __init__(self, app):
         self.app = app
         self.source_row = tk.StringVar(app)
+        self.background_choice = tk.StringVar(app)
+        self.reference_group = tk.StringVar(app)
+        self.reference_rows = tk.StringVar(app)
 
     def reset(self):
         self.source_row.set("")
+        self.background_choice.set(AUDIT_BACKGROUND)
+        self.reference_group.set("")
+        self.reference_rows.set("")
+        self.background_controls = ()
         self.group = 0
         self.columns = ()
         self.outcome = "All cases"
@@ -39,6 +49,7 @@ class CaseView:
     def build(self, parent, columns, groups):
         if self.columns != columns:
             self.columns, self.group, self.page = columns, 0, 0
+            self.reference_group.set("")
         if self.app.stale:
             return
 
@@ -64,6 +75,11 @@ class CaseView:
         self.browser.pack(fill="x")
         self._draw_rows()
 
+        self.background_controls = ()
+        if self.app.run.audit.model is not None:
+            self.reference_groups = dict(zip(names[1:], groups, strict=True))
+            self._build_background_picker(panel)
+
         controls = tk.Frame(panel, bg=WHITE)
         controls.pack(fill="x", pady=(3, 0))
         label(controls, "Source row number", size=12, bold=True).pack(side="left")
@@ -76,13 +92,47 @@ class CaseView:
         self.explain_button.pack(side="left")
         self.evidence = tk.Frame(parent, bg=BG)
         self.evidence.pack(fill="x")
-        self._draw_evidence()
+        self._refresh_evidence()
+
+    def _build_background_picker(self, parent):
+        panel = tk.Frame(parent, bg=WHITE)
+        panel.pack(fill="x", pady=(6, 4))
+        choice = self._picker(panel, "Local explanation background", (AUDIT_BACKGROUND, REFERENCE_GROUP, REFERENCE_CASES),
+                              width=190)
+        choice.configure(textvariable=self.background_choice)
+
+        group_frame = tk.Frame(panel, bg=WHITE)
+        group = self._picker(group_frame, "Reference group", tuple(self.reference_groups), width=190)
+        group.configure(textvariable=self.reference_group)
+        text(group_frame, "Samples evaluated rows from this group using the audit’s sample size and seed.", color=MUTED)
+
+        rows_frame = tk.Frame(panel, bg=WHITE)
+        field = tk.Frame(rows_frame, bg=WHITE)
+        field.pack(fill="x")
+        label(field, "Reference source rows", size=12, bold=True, width=190).pack(side="left")
+        rows = ttk.Entry(field, textvariable=self.reference_rows)
+        rows.pack(side="left", fill="x", expand=True)
+        rows.bind("<Return>", lambda _event: self.explain())
+        text(rows_frame, "Enter audited source row numbers separated by commas, such as 2, 7, 14.", color=MUTED)
+
+        def show_choice(_event=None):
+            group_frame.pack_forget()
+            rows_frame.pack_forget()
+            selected = self.background_choice.get()
+            if selected == REFERENCE_GROUP:
+                group_frame.pack(fill="x")
+            elif selected == REFERENCE_CASES:
+                rows_frame.pack(fill="x")
+
+        choice.bind("<<ComboboxSelected>>", show_choice)
+        show_choice()
+        self.background_controls = (choice, group, rows)
 
     @staticmethod
-    def _picker(parent, title, choices):
+    def _picker(parent, title, choices, *, width=120):
         frame = tk.Frame(parent, bg=WHITE)
         frame.pack(fill="x", pady=(0, 5))
-        label(frame, title, size=12, bold=True, width=120).pack(side="left")
+        label(frame, title, size=12, bold=True, width=width).pack(side="left")
         picker = ttk.Combobox(frame, values=choices, width=24, state="readonly")
         picker.pack(side="left", fill="x", expand=True)
         return picker
@@ -169,6 +219,12 @@ class CaseView:
             self._refresh_evidence()
             return
 
+        try:
+            options = self._explanation_options()
+        except ValueError as error:
+            self.error = str(error)
+            self._refresh_evidence()
+            return
         self.source_row.set(str(source_row))
         pending = object()
         self.pending = pending
@@ -185,11 +241,27 @@ class CaseView:
                     self.error = str(error)
                 self._refresh_evidence()
 
-        self.app.background(lambda: run.explain(source_row), finished)
+        self.app.background(lambda: run.explain(source_row, **options), finished)
+
+    def _explanation_options(self):
+        if self.background_choice.get() == REFERENCE_GROUP:
+            group = self.reference_groups.get(self.reference_group.get())
+            if group is None:
+                raise ValueError("Choose a reference group in the current breakdown.")
+            return {"reference_group": group}
+        if self.background_choice.get() == REFERENCE_CASES:
+            try:
+                rows = tuple(int(value.strip()) for value in self.reference_rows.get().split(","))
+            except ValueError as error:
+                raise ValueError("Enter one or more reference row numbers separated by commas.") from error
+            return {"reference_rows": rows}
+        return {}
 
     def _refresh_evidence(self):
         if self.evidence is not None and self.evidence.winfo_exists():
-            self.explain_button.state(["disabled"] if self.pending is not None else ["!disabled"])
+            state = "disabled" if self.pending is not None else "!disabled"
+            for control in (self.explain_button, *self.background_controls):
+                control.state([state])
             self._draw_evidence()
 
     def _draw_evidence(self):
@@ -201,7 +273,7 @@ class CaseView:
         elif self.explanation is not None:
             source_row, explanation = self.explanation
             _, header = card(self.evidence, f"Source row {source_row:,}")
-            text(header, "The case JSON includes group values and any reference feature values shown in the evidence.",
+            text(header, "The case JSON includes group values and the reference details shown in the evidence.",
                  color=MUTED)
             self.app.action(header, "Save case JSON…", self.save).pack(anchor="w")
             self.save_feedback = text(header, self.notice, color=MUTED, pady=(6, 0))
