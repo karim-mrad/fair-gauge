@@ -64,18 +64,18 @@ level (95% by default).
 
 **Show advanced settings** has more options:
 
-- **Small-group warning threshold** and **Metric-denominator warning
-  threshold**: the row counts below which FairGauge warns that a group or a
+- **Small-Group Warning Threshold** and **Metric-Denominator Warning
+  Threshold**: the row counts below which FairGauge warns that a group or a
   rate rests on too few rows.
-- **Overall gap intervals**: how the intervals for the overall gaps are
+- **Overall Gap Intervals**: how the intervals for the overall gaps are
   calculated. When a group rate is 0% or 100%, the bootstrap cannot run, so
   that gap uses adjusted exact limits instead.
-- **Rates below the denominator threshold**: whether rates on fewer cases than
+- **Rates Below the Denominator Threshold**: whether rates on fewer cases than
   the metric-denominator threshold count toward the overall gaps. By default
   they are left out, because a rate on one or two cases can swing the gap by
   50 points or more. The gap over every group is still shown next to each
   gap.
-- **Fairness review limit (percentage points)**: when set, the summary says for
+- **Fairness Review Limit (Percentage Points)**: when set, the summary says for
   each gap whether it is above the limit, within it, or too uncertain to tell.
 
 Select **Run audit**. Large audits run in the background, so the window stays
@@ -86,19 +86,19 @@ responsive.
 | Tab | What it shows |
 |---|---|
 | **Overview** | Row counts, overall performance, a plain-language summary and warnings. |
-| **Groups & intersections** | Each group's rate, its count, its confidence interval and its difference from the reference group. Select a row and press Enter for details. Below the table you can explain a single case. |
+| **Groups & Intersections** | Each group's rate, its count, its confidence interval and its difference from the reference group. Select a row and press Enter for details. Below the table you can explain a single case. |
 | **Disparities** | The fairness gaps and ratios with their intervals. **Explain fairness metrics** describes them in plain language. |
 | **Thresholds** | Try another cutoff with **Apply cutoff** and compare it with the main audit. The main audit does not change. Needs a score. |
-| **Model explanation** | **Explain model** ranks the inputs with the largest effect on the predictions. Needs a trained or imported model. |
+| **Model Explanation** | **Explain model** ranks the inputs with the largest effect on the predictions. Needs a trained or imported model. |
 
 ### Explain a single case
 
-In **Groups & intersections**, enter a source row number (row 1 is the first row
+In **Groups & Intersections**, enter a source row number (row 1 is the first row
 after the header) and select **Explain this row**.
 
-- **Plain language** lists up to three inputs that pushed the prediction up or
+- **Plain Language** lists up to three inputs that pushed the prediction up or
   down, and by how many percentage points.
-- **Technical evidence** shows the full calculation.
+- **Technical Evidence** shows the full calculation.
 
 For a CSV with predictions only, the explanation shows the recorded class, score
 and cutoff. Input-level effects need a trained or imported model.
@@ -114,7 +114,7 @@ An overall gap is the highest group rate minus the lowest, so a group with very
 few cases can make it look large by chance. By default, FairGauge leaves rates
 on fewer cases than the metric-denominator threshold out of these gaps. In
 **Disparities**, each gap's note gives the gap over every group, and **Rates
-left out of the gaps** lists what was left out. If too few groups have enough
+Left Out of the Gaps** lists what was left out. If too few groups have enough
 cases, the gap shows as unavailable with the reason.
 
 ## 6. Export and save

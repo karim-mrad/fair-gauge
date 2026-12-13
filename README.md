@@ -56,11 +56,12 @@ The [user guide](docs/user-guide.md) explains each step in more detail.
 3. Map the observed outcome (if available), the positive and negative labels,
    and up to three sensitive columns. Numeric sensitive columns such as age can
    be split into groups with bin edges.
-4. In **Review & run**, check the missing-data handling, the confidence level,
-   and the minimum group and rate counts, then select **Run Audit**.
-5. Explore the results in **Overview**, **Groups & intersections**,
-   **Disparities**, **Thresholds**, and **Model explanation**.
-6. Explain single predictions in **Case explanations**.
+4. In **Review & Run**, check the missing-data handling, the confidence level,
+   and the minimum group and rate counts, then select **Run audit**.
+5. Explore the results in **Overview**, **Groups & Intersections**,
+   **Disparities**, **Thresholds**, and **Model Explanation**.
+6. Explain single predictions with **Explain an Audited Row** in
+   **Groups & Intersections**.
 7. Export the audit with **Export PDF**, **Export JSON**, or **Export charts**
    at the bottom of the results page.
 
@@ -73,22 +74,23 @@ Use **Session → Save session…** to store the CSV location and your choices, 
 
 ## Prediction Sources
 
-- **Use existing predictions** accepts a prediction column, a score column with
-  an explicit cutoff rule, or both.
+- **Labels + scores**, **Labels only**, and **Scores only** use the predictions
+  already in the CSV: a prediction column, a score column with an explicit
+  cutoff rule, or both.
 - **Train a model** fits a Logistic Regression, Decision Tree, or Random Forest.
   Choose model inputs in **Features…** and set the held-out percentage. **Auto**
   infers each selected feature type from the training rows. The audit runs on the
   held-out rows.
-- **Import a trained model** scores the CSV with a trusted local `.skops` file.
+- **Import a fitted model** scores the CSV with a trusted local `.skops` file.
   The app uses the model's fitted column names and order. Use **Features…** to
   correct numeric or categorical input types when needed.
 
 ## Results and Explanations
 
 **Disparities → Explain fairness metrics** describes the group rates, counts,
-gaps, and confidence intervals in plain language. Under **Review & run →
-Confidence and reliability → Show advanced settings**, you can set a **Fairness
-review limit** in percentage points. The summary then uses the confidence
+gaps, and confidence intervals in plain language. Under **Review & Run →
+Confidence and Reliability → Show advanced settings**, you can set a **Fairness
+Review Limit (Percentage Points)**. The summary then uses the confidence
 interval and minimum counts to report whether a gap exceeds the limit, falls
 within it, or remains inconclusive.
 
@@ -97,15 +99,25 @@ cases than the metric-denominator threshold (10 by default) are left out of it,
 because a rate on one case can only be 0% or 100%. The gap over every group is
 shown next to it, with adjusted exact intervals, and the left-out rates are
 listed. To include every rate, choose **Include in headline gaps** under
-**Rates below the denominator threshold** in the advanced settings.
+**Rates Below the Denominator Threshold** in the advanced settings.
 
-In **Groups & intersections**, find **Explain an audited row**. Choose a source
+Comparisons with a **Reference Group** are pairwise. Each other group gets its
+rate minus the reference group's rate, with a Newcombe interval, and its rate
+divided by the reference group's rate, with a bootstrap interval. The disparate
+impact ratio is that ratio for the selection rate. It gives one value per
+comparison group rather than a single summary number, and it is undefined when
+the reference group's selection rate is zero. FairGauge does not choose the most
+favoured group as the reference. The desktop starts with the first group in the
+table, which is the first one to appear in the CSV, so choose the reference
+group on purpose. In Python, pass `reference_group` to `fair_gauge.audit.audit`.
+
+In **Groups & Intersections**, find **Explain an Audited Row**. Choose a source
 row and select **Explain this row**. Source row numbers start at 1 after the CSV
 header.
 
-- **Plain language** summarizes up to three feature effects, their directions,
+- **Plain Language** summarizes up to three feature effects, their directions,
   and how many percentage points they add or remove relative to the background.
-- **Technical evidence** shows the full ranking, the reference rows, and the
+- **Technical Evidence** shows the full ranking, the reference rows, and the
   calculation details. **Save case JSON** records which reference rows were used.
 
 Prediction-only CSVs get a decision trace with the recorded class, the available
@@ -115,10 +127,10 @@ or imported model.
 The default reference is a reproducible sample of up to 16 rows. For an in-app
 fit, it is drawn from training rows. For an imported model, it is drawn from the
 retained audit rows. Model setup offers other sample sizes and an alternate
-seed. In the case view, **Local explanation background** lets auditors reuse the
+seed. In the case view, **Local Explanation Background** lets auditors reuse the
 audit background, sample from an audited group, or enter exact audited row numbers.
 
-**Model explanation → Explain model** ranks the features with the largest effects
+**Model Explanation → Explain model** ranks the features with the largest effects
 across up to 64 audit rows, sampled with the audit seed. It reports how many rows
 were selected and verified. **Compare group effects** uses the same background
 for both selected groups and shows how differences in average signed effects
@@ -160,7 +172,23 @@ python -m venv .venv-model-1.8.0
 ```
 
 Set `FAIR_GAUGE_MODEL_RUNTIMES` to a directory with the versioned environments if
-they are installed elsewhere.
+they are installed elsewhere. The older name `FAIRNESS_AUDIT_MODEL_RUNTIMES` is
+still read when the new one is not set.
+
+FairGauge starts that environment's Python as a separate process in isolated
+mode (`-I`). The process loads FairGauge's own code from the desktop
+installation and exchanges JSON messages with the app over its standard input
+and output. It does not use the network. Before it loads the model, it checks
+that its scikit-learn version matches the version saved in the file. It also
+checks that the file's SHA-256 still matches the one you approved and that the
+file holds only the types you trusted. The process stops when its audit is
+replaced or the app closes.
+
+This runs whichever `python` is in that folder, with your user account's
+permissions. Anyone who can write to the folder can therefore run code when
+you open a model. Give the runtime folder the same protection as the
+environment FairGauge itself is installed in, and create runtimes only with
+packages from sources you trust.
 
 ## Python API
 
@@ -349,8 +377,6 @@ runs it on Ubuntu and Windows with a 70% coverage gate on the core modules.
 ## License and Citation
 
 FairGauge is released under the [MIT license](LICENSE). To cite it, use
-[CITATION.cff](CITATION.cff). Every release is archived on Zenodo:
-[doi:10.5281/zenodo.24984709](https://doi.org/10.5281/zenodo.24984709)
-cites all versions, and
-[doi:10.5281/zenodo.24984710](https://doi.org/10.5281/zenodo.24984710)
-cites v1.1.2.
+[CITATION.cff](CITATION.cff). Every release is archived on Zenodo, and
+[doi:10.5281/zenodo.24984709](https://doi.org/10.5281/zenodo.24984709) always
+points to the latest version.
