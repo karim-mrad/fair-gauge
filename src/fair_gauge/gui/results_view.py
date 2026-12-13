@@ -70,6 +70,24 @@ def interval_text(interval, *, difference=False, ratio=False, method=True):
     return f"{interval.level * 100:g}% {name} CI · {bounds}" if method else bounds
 
 
+def gap_note(estimate):
+    """Summarize availability, interval fallback and left-out rates for an overall gap."""
+    info = estimate.bootstrap_metadata or {}
+    notes = [estimate.undefined_reason or info.get("interval_unavailable_reason")]
+    if info.get("exact_fallback_reason"):
+        notes.append("Exact interval: the bootstrap could not run")
+    excluded = estimate.excluded_rates or []
+    if excluded:
+        note = f"Leaves out {len(excluded)} low-support rate{'' if len(excluded) == 1 else 's'}"
+        everyone = estimate.all_groups
+        if everyone is not None:
+            note += f" · all groups {disparity_value(everyone.value)}"
+            if everyone.interval is not None:
+                note += f" ({interval_text(everyone.interval, difference=True, method=False)})"
+        notes.append(note)
+    return " · ".join(note for note in notes if note) or "—"
+
+
 class ResultsView:
     def __init__(self, app):
         self.app = app
@@ -594,7 +612,8 @@ class ResultsView:
         if group.row_count < config.min_group_size:
             flags.append("Low N")
         if any(rate.denominator < config.min_metric_denominator for rate in group.rates.values()):
-            flags.append("Low metric support")
+            flags.append("Low metric support (left out of gaps)" if config.exclude_low_support
+                         else "Low metric support")
         if any(rate.value is None for rate in group.rates.values()):
             flags.append("Undefined metric")
         return " · ".join(flags) or "—"
@@ -617,6 +636,8 @@ class ResultsView:
                 value += f"\n{cause} The denominator is {rate.denominator:,}."
             if rate.denominator < config.min_metric_denominator:
                 value += f"\nLow metric support · below the {config.min_metric_denominator:,}-row warning threshold."
+                if config.exclude_low_support:
+                    value += " Left out of the overall gaps."
             details.append((METRICS[key], value))
         if group.confusion_counts:
             counts = group.confusion_counts
@@ -705,12 +726,26 @@ class ResultsView:
             ).pack(anchor="w", pady=(2, 8))
         data_table(aggregate, ("Metric", "Gap", "Confidence interval", "Note"),
                    [(estimate.metric.replace("_", " ").capitalize(), disparity_value(estimate.value),
-                     interval_text(estimate.interval, difference=True),
-                     estimate.undefined_reason or (estimate.bootstrap_metadata or {}).get("interval_unavailable_reason") or "—")
+                     interval_text(estimate.interval, difference=True), gap_note(estimate))
                     for estimate in estimates], numeric=(1,))
+        self._left_out_rates(parent, estimates)
         self._equalized_odds_counts(parent, estimates)
         if self.run.config.target_column is None:
             message(parent, NO_OUTCOME)
+
+    def _left_out_rates(self, parent, estimates):
+        rows = [
+            (estimate.metric.replace("_", " ").capitalize(), group_name(item.group_values), METRICS[item.rate],
+             f"{item.denominator:,}")
+            for estimate in estimates for item in estimate.excluded_rates or ()
+        ]
+        if not rows:
+            return
+        _, table = card(parent, "Rates left out of the gaps")
+        text(table, f"These rates have fewer than {self.run.config.min_metric_denominator:,} cases, so a "
+             "single case can swing them by many points. Each gap above leaves them out, and its note gives "
+             "the gap over every group.", color=MUTED)
+        data_table(table, ("Gap", "Group", "Rate", "Cases"), rows, numeric=(3,))
 
     def _equalized_odds_counts(self, parent, estimates):
         evidence = next((estimate.component_rates for estimate in estimates

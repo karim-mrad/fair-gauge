@@ -46,6 +46,13 @@ def audit_text(result: AuditResult) -> str:
             lines.append(f"  {name}  Unavailable. {estimate.undefined_reason or ''}".rstrip())
             continue
         lines.append(f"  {name}  {estimate.value:.4g}" + _interval_text(estimate.interval))
+    for estimate in result.disparities:
+        everyone = estimate.all_groups
+        if everyone is None:
+            continue
+        name = estimate.metric.replace("_", " ").capitalize()
+        value = "Unavailable" if everyone.value is None else f"{everyone.value:.4g}"
+        lines.append(f"  {name}, every group  {value}" + _interval_text(everyone.interval))
     if result.warnings:
         lines.extend(("", "Warnings", *result.warnings))
     return "\n".join(lines)

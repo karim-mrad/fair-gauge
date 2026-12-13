@@ -70,6 +70,32 @@ def _support_note(
     return ""
 
 
+def _group_key(group_values) -> tuple:
+    return tuple(sorted((group_values or {}).items()))
+
+
+def _exclusion_note(estimate: DisparityEstimate, minimum: int) -> str:
+    """Name the rates left out of the headline gap and give the gap over every group."""
+    excluded = estimate.excluded_rates or []
+    if not excluded:
+        return ""
+    parts = []
+    for item in excluded:
+        population = _ELIGIBLE_CASES[item.rate][0 if item.denominator == 1 else 1]
+        parts.append(f"{group_label(item.group_values)} {_RATE_NAMES[item.rate]} "
+                     f"({item.denominator:,} {population})")
+    note = (f"Left out of this gap because they have fewer than {minimum:,} cases: "
+            f"{'; '.join(parts)}.")
+    everyone = estimate.all_groups
+    if everyone is not None and everyone.value is not None:
+        note += f" Including every group, the gap is {everyone.value * 100:.3g} percentage points"
+        if everyone.interval is not None:
+            note += (f" ({everyone.interval.level:.0%} exact interval {everyone.interval.lower * 100:.3g} "
+                     f"to {everyone.interval.upper * 100:.3g})")
+        note += "."
+    return note
+
+
 def _review_status(estimate: DisparityEstimate, limit_pp: float | None, support_note: str) -> str:
     if support_note:
         return "Insufficient data"
@@ -90,8 +116,14 @@ def _review_status(estimate: DisparityEstimate, limit_pp: float | None, support_
 def _uncertainty(estimate: DisparityEstimate) -> str:
     interval = estimate.interval
     if interval is not None:
-        return (f"The {interval.level:.0%} confidence interval is "
+        text = (f"The {interval.level:.0%} confidence interval is "
                 f"{interval.lower * 100:.3g} to {interval.upper * 100:.3g} percentage points.")
+        fallback = (estimate.bootstrap_metadata or {}).get("exact_fallback_reason")
+        if fallback == "A rate is at the boundary (0 or 1).":
+            text += " It uses adjusted exact limits because a group rate was 0% or 100%, which the bootstrap cannot handle."
+        elif fallback:
+            text += " It uses adjusted exact limits because the bootstrap could not run."
+        return text
     reason = (estimate.bootstrap_metadata or {}).get("interval_unavailable_reason")
     if reason == "A rate is at the boundary (0 or 1).":
         return "The bootstrap interval was unavailable because a group rate was 0% or 100%."
@@ -111,16 +143,20 @@ def fairness_findings(result: AuditResult) -> list[FairnessFinding]:
         if estimate.comparison_group is not None or estimate.metric not in _METRICS:
             continue
         title, description, keys = _METRICS[estimate.metric]
-        rates = {key: [(group, rate) for group in groups if (rate := group.rates.get(key)) is not None]
+        left_out = {(_group_key(item.group_values), item.rate) for item in estimate.excluded_rates or ()}
+        rates = {key: [(group, rate) for group in groups if (rate := group.rates.get(key)) is not None
+                       and (_group_key(group.group_values), key) not in left_out]
                  for key in keys}
         support_note = _support_note(result, rates)
+        exclusion_note = _exclusion_note(estimate, result.metadata.get("min_metric_denominator", 1))
+        expected = {key: len(groups) - sum(rate == key for _, rate in left_out) for key in keys}
         if (estimate.value is None or len(groups) < 2
-                or any(len(values) != len(groups) or any(rate.value is None for _, rate in values)
-                       for values in rates.values())):
+                or any(len(values) != expected[key] or len(values) < 2 or any(rate.value is None for _, rate in values)
+                       for key, values in rates.items())):
             reason = estimate.undefined_reason or "Group rates are unavailable for this comparison."
             findings.append(FairnessFinding(
-                title, "Insufficient data" if support_note else "Unavailable",
-                " ".join(part for part in (description, reason, support_note) if part),
+                title, "Insufficient data" if support_note or exclusion_note else "Unavailable",
+                " ".join(part for part in (description, reason, support_note, exclusion_note) if part),
             ))
             continue
 
@@ -139,6 +175,7 @@ def fairness_findings(result: AuditResult) -> list[FairnessFinding]:
                    f"false-positive gap was {gaps['fpr'] * 100:.3g}. The larger gap is the equalized odds result.")
         findings.append(FairnessFinding(
             title, _review_status(estimate, result.metadata.get("review_limit_pp"), support_note),
-            " ".join(part for part in (description, comparison, gap, _uncertainty(estimate), support_note) if part),
+            " ".join(part for part in (description, comparison, gap, _uncertainty(estimate), support_note,
+                                       exclusion_note) if part),
         ))
     return findings

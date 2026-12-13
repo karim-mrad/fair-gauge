@@ -111,6 +111,7 @@ class AuditRun:
             score_scale=metadata["score_scale"],
             confidence_level=metadata["confidence_level"],
             gap_interval_method=metadata.get("gap_interval_method", "bootstrap"),
+            exclude_low_support=metadata.get("exclude_low_support", False),
             min_group_size=metadata["min_group_size"],
             min_metric_denominator=metadata["min_metric_denominator"],
             review_limit_pp=metadata.get("review_limit_pp"),

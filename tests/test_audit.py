@@ -32,6 +32,7 @@ def test_audit_labeled_csv_reports_metrics_intervals_and_exclusions(tmp_path):
         confidence_level=0.90,
         random_state=17,
         missing_data=MissingDataPolicy(missing_required="exclude"),
+        exclude_low_support=False,
     )
 
     result = audit(load_csv(path), config, n_resamples=200)
@@ -53,8 +54,10 @@ def test_audit_labeled_csv_reports_metrics_intervals_and_exclusions(tmp_path):
     assert parity.interval is not None
     assert parity.interval.level == 0.90
     assert disparities["equalized_odds_difference"].value == pytest.approx(0.50)
+    # A 0% or 100% rate stops the bootstrap, so the gap uses the exact limits instead.
+    assert disparities["equalized_odds_difference"].interval.method == "bonferroni_clopper_pearson"
     assert any(
-        warning.startswith("BOOTSTRAP_UNAVAILABLE: equalized_odds_difference.")
+        warning.startswith("EXACT_INTERVAL_FALLBACK: equalized_odds_difference.")
         for warning in result.warnings
     )
 
@@ -79,6 +82,7 @@ def test_audit_predictions_only_reports_selection_rates_and_demographic_parity()
     config = AuditConfig(
         sensitive_columns=["district"],
         prediction_column="prediction",
+        exclude_low_support=False,
     )
 
     result = audit(data, config, n_resamples=200)

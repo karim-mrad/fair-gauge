@@ -155,7 +155,9 @@ def check_tables(name, result, columns, records):
         "predictive_parity_difference": spread(rates, "precision"),
         "accuracy_difference": spread(rates, "accuracy"),
     }
-    estimates = {item.metric: item.value for item in result.disparities if item.reference_group is None}
+    # These hand counts cover every group, so compare the gap that includes low-support rates.
+    estimates = {item.metric: (item.all_groups or item).value
+                 for item in result.disparities if item.reference_group is None}
     check_equal(f"{name} group gaps", estimates, gaps)
     return table
 

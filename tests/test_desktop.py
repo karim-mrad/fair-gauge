@@ -629,3 +629,37 @@ def test_desktop_shows_rate_counts_pairwise_ratios_and_equalized_odds(app, monke
     assert fpr["value"] == pytest.approx(1.5)
     assert fpr["interval"]["level"] == .95
     assert estimates["equalized_odds_difference"]["component_rates"][0]["rates"]["fpr"]["numerator"] == 30
+
+
+def test_desktop_leaves_low_support_rates_out_of_gaps_and_can_include_them(app, monkeypatch, tmp_path):
+    csv = tmp_path / "small.csv"
+    # Group A has one observed negative, so its false-positive rate rests on one case.
+    rows = [("A", 0, .2)] + [("A", 1, .8)] * 15 + [("A", 1, .3)] * 5
+    rows += [("B", 0, .8)] * 6 + [("B", 0, .2)] * 6 + [("B", 1, .8)] * 16 + [("B", 1, .3)] * 4
+    csv.write_text("group,actual,score\n" + "".join(f"{g},{a},{s}\n" for g, a, s in rows), encoding="utf-8")
+    _open(app, monkeypatch, csv)
+    _map(app, "Scores only", score="score", target="actual", group1="group", positive="1",
+         negative="0", cutoff="0.5", scale="Probability (0–1)")
+    run = _run(app)
+    odds = next(item for item in run.baseline.disparities if item.metric == "equalized_odds_difference")
+    assert [(item.group_values, item.rate, item.denominator) for item in odds.excluded_rates] == [
+        ({"group": "A"}, "fpr", 1)]
+
+    view = app.results
+    view.tab_buttons[2].invoke()
+    trees = list(_widgets(view.content, ttk.Treeview))
+    left_out = next(tree for tree in trees if any(tree.heading(key, "text") == "Cases" for key in tree["columns"]))
+    assert [tuple(map(str, left_out.item(item, "values"))) for item in left_out.get_children()] == [
+        ("Equalized odds difference", "group = A", "False-positive rate", "1")]
+    gaps = next(tree for tree in trees if any(tree.heading(key, "text") == "Note" for key in tree["columns"]))
+    notes = {str(gaps.item(item, "values")[0]): str(gaps.item(item, "values")[-1]) for item in gaps.get_children()}
+    # Without A's false-positive rate only one group remains, so the headline is undefined.
+    assert notes["Equalized odds difference"].startswith("Fewer than two groups have at least 10 observed negatives")
+    assert "Leaves out 1 low-support rate · all groups +50.0 pp" in notes["Equalized odds difference"]
+
+    app.go(1)
+    app.form["low_support"].set("Include in headline gaps")
+    run = _run(app)
+    assert run.config.exclude_low_support is False
+    odds = next(item for item in run.baseline.disparities if item.metric == "equalized_odds_difference")
+    assert odds.excluded_rates is None and odds.value == pytest.approx(0.5)

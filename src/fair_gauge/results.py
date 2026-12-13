@@ -66,6 +66,15 @@ class GroupRateEvidence:
 
 
 @dataclass
+class ExcludedRate:
+    """A group rate left out of an overall gap because too few cases support it."""
+
+    group_values: dict[str, str | int | float | bool] | None
+    rate: str
+    denominator: int
+
+
+@dataclass
 class DisparityEstimate:
     """A fairness metric that compares rates across groups."""
 
@@ -83,6 +92,10 @@ class DisparityEstimate:
     interval: ConfidenceInterval | None = None
     bootstrap_metadata: dict[str, object] | None = None
     component_rates: list[GroupRateEvidence] | None = None
+    # Rates left out of this overall gap for low support. None when the audit keeps every rate.
+    excluded_rates: list[ExcludedRate] | None = None
+    # The same gap over every group, recorded when excluded_rates is not empty.
+    all_groups: "DisparityEstimate | None" = None
 
     @property
     def is_ratio(self) -> bool:

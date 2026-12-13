@@ -40,31 +40,64 @@ def subgroup_warnings(
     return warnings
 
 
+def _percentage_points(value: float) -> str:
+    return f"{value * 100:.3g} percentage points"
+
+
+def excluded_rates_text(disparity: DisparityEstimate) -> str:
+    """Name the rates left out of an overall gap, such as "{'sex': 'F'} fpr (1 case)"."""
+    return "; ".join(
+        f"{item.group_values!r} {item.rate} ({item.denominator:,} case{'' if item.denominator == 1 else 's'})"
+        for item in disparity.excluded_rates or ()
+    )
+
+
+def _exclusion_warning(label: str, disparity: DisparityEstimate) -> list[str]:
+    if not disparity.excluded_rates:
+        return []
+    everyone = disparity.all_groups
+    if everyone is None or everyone.value is None:
+        including = "Including every group, the gap is undefined."
+    else:
+        including = f"Including every group, the gap is {_percentage_points(everyone.value)}"
+        if everyone.interval is not None:
+            including += (f" ({everyone.interval.level:.0%} exact interval "
+                          f"{everyone.interval.lower * 100:.3g} to {everyone.interval.upper * 100:.3g})")
+        including += "."
+    return [f"HEADLINE_EXCLUDES_LOW_SUPPORT: {label} leaves out "
+            f"{excluded_rates_text(disparity)}. {including}"]
+
+
 def disparity_warnings(disparity: DisparityEstimate) -> list[str]:
-    """Explain undefined disparities and unavailable bootstrap intervals."""
+    """Explain undefined disparities, intervals and rates left out of an overall gap."""
     label = disparity.metric
     if disparity.comparison_group is not None and disparity.reference_group is not None:
         label = f"{label} ({disparity.comparison_group!r} vs {disparity.reference_group!r})"
 
+    exclusions = _exclusion_warning(label, disparity)
     if disparity.value is None:
         reason = disparity.undefined_reason or "The disparity could not be calculated."
-        return [f"UNDEFINED_METRIC: {label}. {reason}"]
+        return [f"UNDEFINED_METRIC: {label}. {reason}", *exclusions]
 
+    metadata = disparity.bootstrap_metadata or {}
     if disparity.interval is not None:
+        warnings = []
+        fallback = metadata.get("exact_fallback_reason")
+        if fallback:
+            warnings.append(f"EXACT_INTERVAL_FALLBACK: {label}. The bootstrap could not run "
+                            f"({fallback.rstrip('.')}), so adjusted exact binomial limits were used.")
         interval = disparity.interval
         width = interval.upper - interval.lower
         if disparity.reference_group is None and width >= 0.8:
-            return [f"WIDE_INTERVAL: {label} spans {width * 100:.1f} percentage points. "
-                    "This interval gives limited precision about the gap."]
-        return []
-    if disparity.bootstrap_metadata is None:
-        return []
+            warnings.append(f"WIDE_INTERVAL: {label} spans {width * 100:.1f} percentage points. "
+                            "This interval gives limited precision about the gap.")
+        return [*warnings, *exclusions]
 
-    reason = disparity.bootstrap_metadata.get("interval_unavailable_reason")
+    reason = metadata.get("interval_unavailable_reason")
     if not isinstance(reason, str) or not reason:
-        return []
+        return exclusions
 
-    return [f"BOOTSTRAP_UNAVAILABLE: {label}. {reason}"]
+    return [f"BOOTSTRAP_UNAVAILABLE: {label}. {reason}", *exclusions]
 
 
 def intersection_warnings(

@@ -51,7 +51,8 @@ def _oracle(run, groups):
         "equalized_odds_difference": equalized_odds_difference(
             rows.y_true, rows.y_pred, sensitive_features=rows[list(groups)], agg="worst_case"),
     }
-    actual = {item.metric: item.value for item in run.result.disparities}
+    # Fairlearn compares every group, so check the gap that includes low-support rates.
+    actual = {item.metric: (item.all_groups or item).value for item in run.result.disparities}
     for name, value in reference.items():
         if actual[name] is not None:
             np.testing.assert_allclose(actual[name], value, atol=1e-12, rtol=0)
@@ -88,6 +89,10 @@ def _summary(run):
     return {"rows": len(run.rows), "accuracy": run.result.overall.rates["accuracy"].value,
             "group_counts": [{"group": group.group_values, "rows": group.row_count} for group in run.result.by_group],
             "gaps": {item.metric: item.value for item in run.result.disparities},
+            "all_group_gaps": {item.metric: (item.all_groups or item).value for item in run.result.disparities},
+            "excluded_rates": {item.metric: [{"group": rate.group_values, "rate": rate.rate,
+                                              "denominator": rate.denominator} for rate in item.excluded_rates]
+                               for item in run.result.disparities if item.excluded_rates},
             "warning_count": len(run.result.warnings),
             "predictions_sha256": fingerprint({"score": run.rows.y_score.tolist(), "decision": run.rows.y_pred.tolist()})}
 
@@ -230,6 +235,12 @@ def checked_values(studies):
                 "rows": audit["rows"], "accuracy": audit["accuracy"],
                 "equalized_odds_difference": audit["gaps"]["equalized_odds_difference"],
                 "demographic_parity_difference": audit["gaps"]["demographic_parity_difference"],
+                # The same gaps over every group, and the low-support rates the headlines leave out.
+                "all_groups_equalized_odds_difference": audit["all_group_gaps"]["equalized_odds_difference"],
+                "all_groups_demographic_parity_difference":
+                    audit["all_group_gaps"]["demographic_parity_difference"],
+                "excluded_rates": {name: audit["excluded_rates"].get(name, [])
+                                   for name in ("equalized_odds_difference", "demographic_parity_difference")},
                 "group_counts": audit["group_counts"], "worst_equalized_odds": model["worst_equalized_odds"],
                 "imported_matches_supplied": True,
             }

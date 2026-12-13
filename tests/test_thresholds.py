@@ -20,6 +20,7 @@ def test_threshold_sweep_changes_metrics_and_keeps_supplied_baseline():
         target_column="actual",
         prediction_column="prediction",
         score_column="risk",
+        exclude_low_support=False,
     )
 
     baseline = audit(data, config, n_resamples=40)

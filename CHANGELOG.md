@@ -3,6 +3,51 @@
 All notable changes to FairGauge are listed here. Versions follow
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+- Overall gaps (highest group rate minus lowest) now leave out rates that rest
+  on fewer cases than the minimum rate denominator (10 by default). A rate on
+  one or two cases can only be 0%, 50% or 100%, so it pushes this gap upward:
+  on Student Performance, one student with an observed fail produced a
+  100-point equalized-odds gap. Each rate is checked on its own, so a group
+  can stay in the true-positive part of equalized odds and be left out of the
+  false-positive part. When fewer than two groups have enough cases, the gap
+  is undefined and says why. **This changes headline gaps for audits with
+  small groups.** Set `exclude_low_support=False` in `AuditConfig`, or choose
+  **Include in headline gaps** in the desktop's advanced settings, to get the
+  previous results.
+- When a group rate is 0% or 100%, the default bootstrap has nothing to draw
+  from. The gap now uses adjusted exact binomial limits instead of showing no
+  interval. An `EXACT_INTERVAL_FALLBACK` warning says so, in place of
+  `BOOTSTRAP_UNAVAILABLE` for these gaps.
+- The fairness review verdict uses the gap without the low-support rates.
+- The Fairlearn and hand-count checks in `experiments/` compare against the
+  gap over every group, which is what those references compute.
+- The recorded results for case studies 1 and 2 were updated. Case study 1's
+  headline gaps are now undefined, because each depot has six machines. Its
+  gaps over every group are unchanged. In case study 2, the Adult
+  equalized-odds gaps fall to 28.55, 24.23 and 29.49 percentage points
+  (logistic regression, decision tree, random forest), from 46.67, 30.00 and
+  33.75. The Student equalized-odds gaps are undefined, because no group has
+  20 observed fails (the study's minimum). Case study 2 now also records the
+  gaps over every group and the rates each headline leaves out.
+
+### Added
+- `AuditConfig.exclude_low_support` (default `True`) and the matching desktop
+  setting **Rates below the denominator threshold**.
+- Each overall gap records `excluded_rates`, the group rates it leaves out and
+  their case counts. It also records `all_groups`, the same gap over every
+  group with adjusted exact binomial limits. The JSON export includes both.
+- A `HEADLINE_EXCLUDES_LOW_SUPPORT` warning names the left-out rates and gives
+  the gap over every group.
+- The desktop's Disparities tab shows the gap over every group in each gap's
+  note and lists the left-out rates in **Rates left out of the gaps**. Group
+  flags read "Low metric support (left out of gaps)".
+- The PDF report has a row for the gap over every group, a table of the
+  left-out rates, the setting, and a methods paragraph on why small groups
+  push the gap upward.
+
 ## [1.1.2] - 2026-12-08
 
 ### Added

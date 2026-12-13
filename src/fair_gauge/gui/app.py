@@ -41,6 +41,7 @@ LABEL_FIELDS = ("positive", "negative")
 FEATURE_TYPES = ("Auto", "Numeric", "Categorical")
 GAP_METHODS = {label: method for method, label in GAP_INTERVAL_METHOD_LABELS.items()}
 OUTCOME_MAPPINGS = {label: rule for rule, label in OUTCOME_MAPPING_LABELS.items()}
+LOW_SUPPORT_CHOICES = {"Leave out of headline gaps": True, "Include in headline gaps": False}
 BACKGROUND_CHOICES = {
     "Default sample (16 rows)": (16, 0, False),
     "Smaller sample (8 rows)": (8, 0, False),
@@ -52,6 +53,7 @@ NEW_SESSION_DEFAULTS = {
     "algorithm": next(iter(CLASSIFIERS)), "holdout": "20", "model_cutoff": "",
     "train_features": "{}", "import_features": "{}", "model_path": "", "gap_method": next(iter(GAP_METHODS)),
     "review_limit_pp": "", "outcome_mapping": OUTCOME_MAPPING_LABELS["exact"],
+    "low_support": next(iter(LOW_SUPPORT_CHOICES)),
     "explanation_background": next(iter(BACKGROUND_CHOICES)),
 }
 
@@ -730,7 +732,8 @@ class AuditApp(tk.Tk):
         settings = {**NEW_SESSION_DEFAULTS, **settings}
         choices = {"mode": MODES, "scale": SCALE, "operator": OPERATORS,
                    "confidence": CONFIDENCE_CHOICES, "missing": ("error", "exclude"),
-                   "algorithm": CLASSIFIERS, "gap_method": GAP_METHODS, "outcome_mapping": OUTCOME_MAPPINGS}
+                   "algorithm": CLASSIFIERS, "gap_method": GAP_METHODS, "outcome_mapping": OUTCOME_MAPPINGS,
+                   "low_support": LOW_SUPPORT_CHOICES}
         if any(settings[key] not in allowed for key, allowed in choices.items()):
             raise ValueError("The session contains an unsupported option.")
         missing = sorted({settings[key] for key in COLUMN_FIELDS if settings[key]} - set(dataset.data.columns))
@@ -1239,6 +1242,7 @@ class AuditApp(tk.Tk):
                 raise FieldError("review_limit_pp", "Enter a fairness review limit between 0 and 100 percentage points.")
         return replace(result, confidence_level=confidence / 100, min_group_size=group_min,
                        min_metric_denominator=rate_min, gap_interval_method=GAP_METHODS[self._get("gap_method")],
+                       exclude_low_support=LOW_SUPPORT_CHOICES[self._get("low_support")],
                        review_limit_pp=review_limit,
                        missing_data=MissingDataPolicy(missing_required=self._get("missing")))
 
@@ -1418,6 +1422,10 @@ class AuditApp(tk.Tk):
             self._field(settings_card, "rate_min", "Metric-denominator warning threshold",
                         help_text="Warn below this metric’s relevant row count.")
             self._field(settings_card, "gap_method", "Overall gap intervals", values=tuple(GAP_METHODS))
+            self._field(settings_card, "low_support", "Rates below the denominator threshold",
+                        values=tuple(LOW_SUPPORT_CHOICES),
+                        help_text="Rates on very few cases can make the highest-minus-lowest gap look larger "
+                                  "than it is. When left out, the gap over every group is still shown.")
             self._field(settings_card, "review_limit_pp", "Fairness review limit (percentage points)",
                         help_text="Optional. Compare group rate gaps with this limit in the plain-language summary.")
         if self.busy:

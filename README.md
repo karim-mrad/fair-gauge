@@ -92,6 +92,13 @@ review limit** in percentage points. The summary then uses the confidence
 interval and minimum counts to report whether a gap exceeds the limit, falls
 within it, or remains inconclusive.
 
+Each overall gap is the highest group rate minus the lowest. Rates on fewer
+cases than the metric-denominator threshold (10 by default) are left out of it,
+because a rate on one case can only be 0% or 100%. The gap over every group is
+shown next to it, with adjusted exact intervals, and the left-out rates are
+listed. To include every rate, choose **Include in headline gaps** under
+**Rates below the denominator threshold** in the advanced settings.
+
 In **Groups & intersections**, find **Explain an audited row**. Choose a source
 row and select **Explain this row**. Source row numbers start at 1 after the CSV
 header.
@@ -207,7 +214,13 @@ explanation = result.explain_case(row, model=provider)
 Pass an `AttributionLimits` instance from `fair_gauge.core.attribution` as
 `explanation_limits` to limit the per-case calculation. Set
 `gap_interval_method="bonferroni_clopper_pearson"` in `AuditConfig` for adjusted
-exact gap intervals instead of the default bootstrap.
+exact gap intervals instead of the default bootstrap. The bootstrap switches to
+these limits by itself when a group rate is 0% or 100%.
+
+Overall gaps leave out rates with fewer cases than `min_metric_denominator`.
+Each gap in `result.disparities` lists them in `excluded_rates` and holds the
+gap over every group in `all_groups`. Set `exclude_low_support=False` in
+`AuditConfig` to include every rate in the gaps.
 
 ## Reproducibility
 
@@ -311,6 +324,8 @@ FairGauge validates its inputs and reports clear errors or warnings for:
 - outcomes with a single class
 - scores outside the declared scale
 - small groups and zero denominators, shown as warnings and undefined rates
+- rates on too few cases, left out of the overall gaps and listed with the gap
+  over every group
 - untrusted, unsupported, or changed model files
 - scikit-learn version mismatches
 - failed exports, which keep the earlier file in place

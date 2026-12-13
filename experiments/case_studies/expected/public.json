@@ -3,8 +3,39 @@
     "models": {
       "Decision Tree": {
         "accuracy": 0.8161660831644247,
+        "all_groups_demographic_parity_difference": 0.25150944652042867,
+        "all_groups_equalized_odds_difference": 0.3,
         "demographic_parity_difference": 0.25150944652042867,
-        "equalized_odds_difference": 0.3,
+        "equalized_odds_difference": 0.24230769230769228,
+        "excluded_rates": {
+          "demographic_parity_difference": [],
+          "equalized_odds_difference": [
+            {
+              "denominator": 16,
+              "group": {
+                "race": "Amer-Indian-Eskimo",
+                "sex": "Male"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 3,
+              "group": {
+                "race": "Amer-Indian-Eskimo",
+                "sex": "Female"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 5,
+              "group": {
+                "race": "Other",
+                "sex": "Female"
+              },
+              "rate": "tpr"
+            }
+          ]
+        },
         "group_counts": [
           {
             "group": {
@@ -106,8 +137,39 @@
       },
       "Logistic Regression": {
         "accuracy": 0.8520361157177078,
+        "all_groups_demographic_parity_difference": 0.24934565943346354,
+        "all_groups_equalized_odds_difference": 0.46666666666666673,
         "demographic_parity_difference": 0.24934565943346354,
-        "equalized_odds_difference": 0.46666666666666673,
+        "equalized_odds_difference": 0.28551401869158877,
+        "excluded_rates": {
+          "demographic_parity_difference": [],
+          "equalized_odds_difference": [
+            {
+              "denominator": 16,
+              "group": {
+                "race": "Amer-Indian-Eskimo",
+                "sex": "Male"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 3,
+              "group": {
+                "race": "Amer-Indian-Eskimo",
+                "sex": "Female"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 5,
+              "group": {
+                "race": "Other",
+                "sex": "Female"
+              },
+              "rate": "tpr"
+            }
+          ]
+        },
         "group_counts": [
           {
             "group": {
@@ -209,8 +271,39 @@
       },
       "Random Forest": {
         "accuracy": 0.8461396720103188,
+        "all_groups_demographic_parity_difference": 0.2619888202412474,
+        "all_groups_equalized_odds_difference": 0.3375,
         "demographic_parity_difference": 0.2619888202412474,
-        "equalized_odds_difference": 0.3375,
+        "equalized_odds_difference": 0.29485981308411213,
+        "excluded_rates": {
+          "demographic_parity_difference": [],
+          "equalized_odds_difference": [
+            {
+              "denominator": 16,
+              "group": {
+                "race": "Amer-Indian-Eskimo",
+                "sex": "Male"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 3,
+              "group": {
+                "race": "Amer-Indian-Eskimo",
+                "sex": "Female"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 5,
+              "group": {
+                "race": "Other",
+                "sex": "Female"
+              },
+              "rate": "tpr"
+            }
+          ]
+        },
         "group_counts": [
           {
             "group": {
@@ -317,8 +410,64 @@
     "models": {
       "Decision Tree": {
         "accuracy": 0.7307692307692307,
-        "demographic_parity_difference": 0.2573099415204678,
-        "equalized_odds_difference": 0.875,
+        "all_groups_demographic_parity_difference": 0.2573099415204678,
+        "all_groups_equalized_odds_difference": 0.875,
+        "demographic_parity_difference": 0.11111111111111105,
+        "equalized_odds_difference": null,
+        "excluded_rates": {
+          "demographic_parity_difference": [
+            {
+              "denominator": 19,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "selection_rate"
+            }
+          ],
+          "equalized_odds_difference": [
+            {
+              "denominator": 14,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 1,
+              "group": {
+                "school": "GP",
+                "sex": "F"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 6,
+              "group": {
+                "school": "GP",
+                "sex": "M"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 8,
+              "group": {
+                "school": "MS",
+                "sex": "F"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 5,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "fpr"
+            }
+          ]
+        },
         "group_counts": [
           {
             "group": {
@@ -378,8 +527,64 @@
       },
       "Logistic Regression": {
         "accuracy": 0.8153846153846154,
-        "demographic_parity_difference": 0.1578947368421053,
-        "equalized_odds_difference": 1.0,
+        "all_groups_demographic_parity_difference": 0.1578947368421053,
+        "all_groups_equalized_odds_difference": 1.0,
+        "demographic_parity_difference": 0.10256410256410253,
+        "equalized_odds_difference": null,
+        "excluded_rates": {
+          "demographic_parity_difference": [
+            {
+              "denominator": 19,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "selection_rate"
+            }
+          ],
+          "equalized_odds_difference": [
+            {
+              "denominator": 14,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 1,
+              "group": {
+                "school": "GP",
+                "sex": "F"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 6,
+              "group": {
+                "school": "GP",
+                "sex": "M"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 8,
+              "group": {
+                "school": "MS",
+                "sex": "F"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 5,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "fpr"
+            }
+          ]
+        },
         "group_counts": [
           {
             "group": {
@@ -439,8 +644,64 @@
       },
       "Random Forest": {
         "accuracy": 0.7769230769230769,
-        "demographic_parity_difference": 0.20760233918128657,
-        "equalized_odds_difference": 1.0,
+        "all_groups_demographic_parity_difference": 0.20760233918128657,
+        "all_groups_equalized_odds_difference": 1.0,
+        "demographic_parity_difference": 0.07264957264957261,
+        "equalized_odds_difference": null,
+        "excluded_rates": {
+          "demographic_parity_difference": [
+            {
+              "denominator": 19,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "selection_rate"
+            }
+          ],
+          "equalized_odds_difference": [
+            {
+              "denominator": 14,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "tpr"
+            },
+            {
+              "denominator": 1,
+              "group": {
+                "school": "GP",
+                "sex": "F"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 6,
+              "group": {
+                "school": "GP",
+                "sex": "M"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 8,
+              "group": {
+                "school": "MS",
+                "sex": "F"
+              },
+              "rate": "fpr"
+            },
+            {
+              "denominator": 5,
+              "group": {
+                "school": "MS",
+                "sex": "M"
+              },
+              "rate": "fpr"
+            }
+          ]
+        },
         "group_counts": [
           {
             "group": {

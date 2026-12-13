@@ -41,10 +41,12 @@ def _rate(estimate):
 
 
 def _summary(cutoff, overall, by_group, disparities):
-    gaps = {}
+    gaps, all_group_gaps = {}, {}
     for item in disparities:
         if item.metric in GAPS and item.metric not in gaps:
             gaps[item.metric] = item.value
+            # With six machines per depot every rate is below the minimum, so the headline is undefined.
+            all_group_gaps[item.metric] = (item.all_groups or item).value
     # The Python API reports group gaps only. The ratio needs a reference group, as in the desktop app.
     depots = {group.group_values["depot"]: group for group in by_group}
     gaps["disparate_impact_ratio"] = disparate_impact_ratio(depots[COMPARISON], depots[REFERENCE]).value
@@ -55,6 +57,7 @@ def _summary(cutoff, overall, by_group, disparities):
         "groups": {group.group_values["depot"]: {key: _rate(group.rates[key]) for key in RATES}
                    for group in by_group},
         "gaps": gaps,
+        "all_group_gaps": all_group_gaps,
     }
 
 

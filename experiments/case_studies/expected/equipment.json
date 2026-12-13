@@ -1,15 +1,22 @@
 {
   "cutoffs": [
     {
-      "cutoff": 0.6,
-      "flagged": 6,
-      "gaps": {
+      "all_group_gaps": {
         "accuracy_difference": 0.33333333333333337,
         "demographic_parity_difference": 0.3333333333333333,
-        "disparate_impact_ratio": 0.5,
         "equal_opportunity_difference": 0.6666666666666667,
         "equalized_odds_difference": 0.6666666666666667,
         "predictive_parity_difference": 0.25
+      },
+      "cutoff": 0.6,
+      "flagged": 6,
+      "gaps": {
+        "accuracy_difference": null,
+        "demographic_parity_difference": null,
+        "disparate_impact_ratio": 0.5,
+        "equal_opportunity_difference": null,
+        "equalized_odds_difference": null,
+        "predictive_parity_difference": null
       },
       "groups": {
         "North": {
@@ -92,15 +99,22 @@
       "rows": 12
     },
     {
-      "cutoff": 0.8,
-      "flagged": 3,
-      "gaps": {
+      "all_group_gaps": {
         "accuracy_difference": 0.16666666666666674,
         "demographic_parity_difference": 0.16666666666666666,
-        "disparate_impact_ratio": 0.5,
         "equal_opportunity_difference": 0.3333333333333333,
         "equalized_odds_difference": 0.3333333333333333,
         "predictive_parity_difference": 0.0
+      },
+      "cutoff": 0.8,
+      "flagged": 3,
+      "gaps": {
+        "accuracy_difference": null,
+        "demographic_parity_difference": null,
+        "disparate_impact_ratio": 0.5,
+        "equal_opportunity_difference": null,
+        "equalized_odds_difference": null,
+        "predictive_parity_difference": null
       },
       "groups": {
         "North": {
@@ -186,8 +200,11 @@
   "hand_check_passed": true,
   "seed": 42,
   "warnings": [
-    "BOOTSTRAP_UNAVAILABLE: equal_opportunity_difference. A rate is at the boundary (0 or 1).",
-    "BOOTSTRAP_UNAVAILABLE: equalized_odds_difference. A rate is at the boundary (0 or 1).",
+    "HEADLINE_EXCLUDES_LOW_SUPPORT: accuracy_difference leaves out {'depot': 'North'} accuracy (6 cases); {'depot': 'South'} accuracy (6 cases). Including every group, the gap is 33.3 percentage points (95% exact interval 0 to 90.6).",
+    "HEADLINE_EXCLUDES_LOW_SUPPORT: demographic_parity_difference leaves out {'depot': 'North'} selection_rate (6 cases); {'depot': 'South'} selection_rate (6 cases). Including every group, the gap is 33.3 percentage points (95% exact interval 0 to 94).",
+    "HEADLINE_EXCLUDES_LOW_SUPPORT: equal_opportunity_difference leaves out {'depot': 'North'} tpr (3 cases); {'depot': 'South'} tpr (3 cases). Including every group, the gap is 66.7 percentage points (95% exact interval 0 to 99.6).",
+    "HEADLINE_EXCLUDES_LOW_SUPPORT: equalized_odds_difference leaves out {'depot': 'North'} tpr (3 cases); {'depot': 'South'} tpr (3 cases); {'depot': 'North'} fpr (3 cases); {'depot': 'South'} fpr (3 cases). Including every group, the gap is 66.7 percentage points (95% exact interval 0 to 99.8).",
+    "HEADLINE_EXCLUDES_LOW_SUPPORT: predictive_parity_difference leaves out {'depot': 'North'} precision (4 cases); {'depot': 'South'} precision (2 cases). Including every group, the gap is 25 percentage points (95% exact interval 0 to 99.1).",
     "LOW_DENOMINATOR: overall fnr uses 6 rows. The configured minimum is 10.",
     "LOW_DENOMINATOR: overall fpr uses 6 rows. The configured minimum is 10.",
     "LOW_DENOMINATOR: overall precision uses 6 rows. The configured minimum is 10.",
@@ -206,8 +223,10 @@
     "LOW_DENOMINATOR: {'depot': 'South'} tpr uses 3 rows. The configured minimum is 10.",
     "SMALL_GROUP: {'depot': 'North'} has 6 rows. The configured minimum is 30.",
     "SMALL_GROUP: {'depot': 'South'} has 6 rows. The configured minimum is 30.",
-    "WIDE_INTERVAL: accuracy_difference spans 83.3 percentage points. This interval gives limited precision about the gap.",
-    "WIDE_INTERVAL: demographic_parity_difference spans 100.0 percentage points. This interval gives limited precision about the gap.",
-    "WIDE_INTERVAL: predictive_parity_difference spans 100.0 percentage points. This interval gives limited precision about the gap."
+    "UNDEFINED_METRIC: accuracy_difference. Fewer than two groups have at least 10 audited rows for the accuracy.",
+    "UNDEFINED_METRIC: demographic_parity_difference. Fewer than two groups have at least 10 audited rows for the selection rate.",
+    "UNDEFINED_METRIC: equal_opportunity_difference. Fewer than two groups have at least 10 observed positives for the true positive rate.",
+    "UNDEFINED_METRIC: equalized_odds_difference. Fewer than two groups have at least 10 observed positives for the true positive rate.",
+    "UNDEFINED_METRIC: predictive_parity_difference. Fewer than two groups have at least 10 predicted positives for the precision."
   ]
 }

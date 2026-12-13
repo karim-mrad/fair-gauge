@@ -186,7 +186,8 @@ def test_invalid_attribution_limits_are_rejected(kwargs):
 
 def test_adjusted_boundary_bounds_match_independent_binomial_limits():
     frame = pd.DataFrame({"group": ["A"] * 5 + ["B"] * 11, "decision": [0] * 5 + [1] * 11})
-    config = AuditConfig(["group"], prediction_column="decision", negative_label=0, gap_interval_method=ADJUSTED)
+    config = AuditConfig(["group"], prediction_column="decision", negative_label=0, gap_interval_method=ADJUSTED,
+                         exclude_low_support=False)
     exact = audit(frame, config, n_resamples=10)
     gap, = exact.disparities
     a = binomtest(0, 5).proportion_ci(confidence_level=.975)
@@ -198,8 +199,11 @@ def test_adjusted_boundary_bounds_match_independent_binomial_limits():
     assert gap.bootstrap_metadata is None
     assert exact.metadata["gap_interval_method"] == ADJUSTED
     assert any("SMALL_GROUP" in w for w in exact.warnings)
-    legacy = audit(frame, AuditConfig(["group"], prediction_column="decision", negative_label=0), n_resamples=10)
-    assert legacy.disparities[0].interval is None
+    legacy = audit(frame, AuditConfig(["group"], prediction_column="decision", negative_label=0,
+                                      exclude_low_support=False), n_resamples=10)
+    # The bootstrap cannot run at a 0% or 100% rate, so the gap falls back to the exact limits.
+    assert legacy.disparities[0].interval == gap.interval
+    assert "boundary" in legacy.disparities[0].bootstrap_metadata["exact_fallback_reason"]
     assert legacy.metadata["gap_interval_method"] == "bootstrap"
 
 
@@ -207,7 +211,8 @@ def test_adjusted_equalized_odds_preserves_undefined_outcome_and_precision():
     frame = pd.DataFrame({"group": ["A", "A", "B", "B"], "observed": [0, 1, 0, 0],
                           "decision": [0, 1, 0, 0]})
     result = audit(frame, AuditConfig(["group"], target_column="observed", prediction_column="decision",
-                                      negative_label=0, gap_interval_method=ADJUSTED), n_resamples=12)
+                                      negative_label=0, gap_interval_method=ADJUSTED,
+                                      exclude_low_support=False), n_resamples=12)
     gaps = {item.metric: item for item in result.disparities}
     assert gaps["demographic_parity_difference"].interval.method == ADJUSTED
     for name in ("equal_opportunity_difference", "equalized_odds_difference", "predictive_parity_difference"):
@@ -222,7 +227,7 @@ def test_adjusted_method_is_used_by_cutoffs_and_both_exports(tmp_path):
                           "score": [.2, .9, .1, .6]})
     run = audit_csv(frame, AuditConfig(["group"], target_column="observed", negative_label=0, score_column="score",
                                      score_scale="probability", score_operator=">=", score_cutoff=.5,
-                                     gap_interval_method=ADJUSTED), n_resamples=12)
+                                     gap_interval_method=ADJUSTED, exclude_low_support=False), n_resamples=12)
     result = run.compare_cutoffs([.8], operator=">=")
     document = json.loads(export_json(result, tmp_path / "phase3.json").read_text(encoding="utf-8"))
     pdf = export_pdf(result, tmp_path / "phase3.pdf")

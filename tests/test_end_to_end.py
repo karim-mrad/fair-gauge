@@ -45,6 +45,7 @@ def test_score_csv_audit_exports_known_counts_and_distinct_cutoff_rules(tmp_path
         target_column="outcome", positive_label=0, negative_label=1,
         score_column="risk", score_cutoff=5, score_operator="<=",
         missing_data=MissingDataPolicy(missing_required="exclude"),
+        exclude_low_support=False,
     )
     run = audit_csv(load_csv(path), config, n_resamples=40)
     assert run.rows.index.tolist() == list(range(1, 9))

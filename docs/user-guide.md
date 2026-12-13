@@ -68,7 +68,13 @@ level (95% by default).
   threshold**: the row counts below which FairGauge warns that a group or a
   rate rests on too few rows.
 - **Overall gap intervals**: how the intervals for the overall gaps are
-  calculated.
+  calculated. When a group rate is 0% or 100%, the bootstrap cannot run, so
+  that gap uses adjusted exact limits instead.
+- **Rates below the denominator threshold**: whether rates on fewer cases than
+  the metric-denominator threshold count toward the overall gaps. By default
+  they are left out, because a rate on one or two cases can swing the gap by
+  50 points or more. The gap over every group is still shown next to each
+  gap.
 - **Fairness review limit (percentage points)**: when set, the summary says for
   each gap whether it is above the limit, within it, or too uncertain to tell.
 
@@ -103,6 +109,13 @@ FairGauge flags small groups, rates based on few rows, wide intervals and rates
 it cannot calculate (for example, a group with no positive cases). A large gap
 from a group of five people is a reason to look closer, not proof of unfair
 treatment.
+
+An overall gap is the highest group rate minus the lowest, so a group with very
+few cases can make it look large by chance. By default, FairGauge leaves rates
+on fewer cases than the metric-denominator threshold out of these gaps. In
+**Disparities**, each gap's note gives the gap over every group, and **Rates
+left out of the gaps** lists what was left out. If too few groups have enough
+cases, the gap shows as unavailable with the reason.
 
 ## 6. Export and save
 

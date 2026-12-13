@@ -403,29 +403,90 @@ def gap_with_adjusted_exact_interval(
     if disparity.value is None:
         return disparity
 
-    rates = [group.rates[key] for key in rate_keys for group in group_summaries]
-    if any(rate.value is None or rate.denominator == 0 for rate in rates):
+    families = [[group.rates[key] for group in group_summaries] for key in rate_keys]
+    if any(rate.value is None or rate.denominator == 0 for family in families for rate in family):
         return replace(disparity, value=None, interval=None,
                        undefined_reason="A required group rate is undefined.")
 
+    return replace(disparity, interval=exact_gap_interval(families, confidence_level))
+
+
+def _split_bounds(
+    bounds: list[tuple[float, float]], families: list[list[RateEstimate]],
+) -> list[list[tuple[float, float]]]:
+    parts, start = [], 0
+    for family in families:
+        parts.append(bounds[start:start + len(family)])
+        start += len(family)
+    return parts
+
+
+# A gap over several rates (equalized odds) is bounded by the largest bound of each rate's gap.
+def _project_gap_bounds(families_bounds: list[list[tuple[float, float]]]) -> tuple[float, float] | None:
+    components = [rate_gap_bounds(bounds) for bounds in families_bounds]
+    if not components or any(component is None for component in components):
+        return None
+    return max(lower for lower, _ in components), max(upper for _, upper in components)
+
+
+def exact_gap_interval(
+    families: list[list[RateEstimate]], confidence_level: float = 0.95,
+) -> ConfidenceInterval | None:
+    """Project Bonferroni-adjusted Clopper-Pearson limits onto a gap.
+
+    Each family holds one rate for every group it compares. Families may
+    cover different groups, as when low-support rates are left out of one
+    part of equalized odds. The adjustment spans every rate in every family.
+    """
+    rates = [rate for family in families for rate in family]
+    if not rates:
+        return None
     lower, upper = proportion_confint(
         count=np.array([rate.numerator for rate in rates]),
         nobs=np.array([rate.denominator for rate in rates]),
         alpha=(1 - confidence_level) / len(rates),
         method="beta",
     )
-    group_count = len(group_summaries)
-    components = [
-        rate_gap_bounds(list(zip(lower[i:i + group_count], upper[i:i + group_count], strict=True)))
-        for i in range(0, len(rates), group_count)
-    ]
-    interval = ConfidenceInterval(
-        method="bonferroni_clopper_pearson",
-        level=confidence_level,
-        lower=float(max(bound[0] for bound in components)),
-        upper=float(max(bound[1] for bound in components)),
+    bounds = [(float(low), float(high)) for low, high in zip(lower, upper, strict=True)]
+    gap = _project_gap_bounds(_split_bounds(bounds, families))
+    if gap is None:
+        return None
+    return ConfidenceInterval(
+        method="bonferroni_clopper_pearson", level=confidence_level, lower=gap[0], upper=gap[1],
     )
-    return replace(disparity, interval=interval)
+
+
+def bootstrap_gap_interval(
+    families: list[list[RateEstimate]],
+    *,
+    n_resamples: int,
+    seed: int,
+    confidence_level: float,
+) -> tuple[ConfidenceInterval | None, dict[str, object]]:
+    """Project one set of simultaneous bootstrap bounds onto a gap over one or more rate families."""
+    metadata = _group_rate_bootstrap_metadata(n_resamples, seed, confidence_level)
+    bounds, valid_resamples, reason = _bootstrap_group_rate_bounds_with_details(
+        [rate for family in families for rate in family],
+        n_resamples=n_resamples,
+        seed=seed,
+        confidence_level=confidence_level,
+    )
+    metadata["valid_resamples"] = valid_resamples
+    if bounds is None:
+        metadata["interval_unavailable_reason"] = reason
+        return None, metadata
+
+    gap = _project_gap_bounds(_split_bounds(bounds, families))
+    if gap is None:
+        metadata["interval_unavailable_reason"] = "At least two groups are required."
+        return None, metadata
+    interval = ConfidenceInterval(
+        method="stratified_bootstrap_simultaneous_bounds",
+        level=confidence_level,
+        lower=gap[0],
+        upper=gap[1],
+    )
+    return interval, metadata
 
 
 # Use the largest rate change in each draw to set a shared margin across groups.
@@ -517,33 +578,16 @@ def _with_bootstrap_rate_gap_interval(
     seed: int,
     confidence_level: float,
 ) -> DisparityEstimate:
-    metadata = _group_rate_bootstrap_metadata(n_resamples, seed, confidence_level)
     if disparity.value is None:
+        metadata = _group_rate_bootstrap_metadata(n_resamples, seed, confidence_level)
         metadata["interval_unavailable_reason"] = "The original disparity is undefined."
         return replace(disparity, bootstrap_metadata=metadata)
 
-    group_bounds, valid_resamples, reason = _bootstrap_group_rate_bounds_with_details(
-        [summary.rates[rate_key] for summary in group_summaries],
+    interval, metadata = bootstrap_gap_interval(
+        [[summary.rates[rate_key] for summary in group_summaries]],
         n_resamples=n_resamples,
         seed=seed,
         confidence_level=confidence_level,
-    )
-    metadata["valid_resamples"] = valid_resamples
-    if group_bounds is None:
-        metadata["interval_unavailable_reason"] = reason
-        return replace(disparity, bootstrap_metadata=metadata)
-
-    bounds = rate_gap_bounds(group_bounds)
-    if bounds is None:
-        metadata["interval_unavailable_reason"] = "At least two groups are required."
-        return replace(disparity, bootstrap_metadata=metadata)
-
-    lower, upper = bounds
-    interval = ConfidenceInterval(
-        method="stratified_bootstrap_simultaneous_bounds",
-        level=confidence_level,
-        lower=lower,
-        upper=upper,
     )
     return replace(disparity, interval=interval, bootstrap_metadata=metadata)
 
@@ -641,36 +685,16 @@ def equalized_odds_with_bootstrap_interval(
     confidence_level: float = 0.95,
 ) -> DisparityEstimate:
     disparity = equalized_odds_difference(group_summaries)
-    metadata = _group_rate_bootstrap_metadata(n_resamples, seed, confidence_level)
     if disparity.value is None:
+        metadata = _group_rate_bootstrap_metadata(n_resamples, seed, confidence_level)
         metadata["interval_unavailable_reason"] = "The original disparity is undefined."
         return replace(disparity, bootstrap_metadata=metadata)
 
-    tprs = [summary.rates["tpr"] for summary in group_summaries]
-    fprs = [summary.rates["fpr"] for summary in group_summaries]
-    joint_bounds, valid_resamples, reason = _bootstrap_group_rate_bounds_with_details(
-        tprs + fprs,
+    interval, metadata = bootstrap_gap_interval(
+        [[summary.rates[key] for summary in group_summaries] for key in ("tpr", "fpr")],
         n_resamples=n_resamples,
         seed=seed,
         confidence_level=confidence_level,
-    )
-    metadata["valid_resamples"] = valid_resamples
-    if joint_bounds is None:
-        metadata["interval_unavailable_reason"] = reason
-        return replace(disparity, bootstrap_metadata=metadata)
-
-    split = len(tprs)
-    bounds = equalized_odds_gap_bounds(joint_bounds[:split], joint_bounds[split:])
-    if bounds is None:
-        metadata["interval_unavailable_reason"] = "At least two groups are required."
-        return replace(disparity, bootstrap_metadata=metadata)
-
-    lower, upper = bounds
-    interval = ConfidenceInterval(
-        method="stratified_bootstrap_simultaneous_bounds",
-        level=confidence_level,
-        lower=lower,
-        upper=upper,
     )
     return replace(disparity, interval=interval, bootstrap_metadata=metadata)
 

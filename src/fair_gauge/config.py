@@ -86,6 +86,9 @@ class AuditConfig:
     sensitive_bins: dict[str, list[float]] = field(default_factory=dict)
     
     gap_interval_method: GapIntervalMethod = "bootstrap"
+    # Leave rates with fewer cases than min_metric_denominator out of the overall gaps.
+    # The gap over every group is still recorded next to each affected headline.
+    exclude_low_support: bool = True
     review_limit_pp: float | None = None
     outcome_mapping: OutcomeMapping = "exact"
 
@@ -110,6 +113,8 @@ class AuditConfig:
             self.review_limit_pp = float(limit)
         if not isinstance(self.gap_interval_method, str) or self.gap_interval_method not in GAP_INTERVAL_METHOD_LABELS:
             raise ValueError("Choose simultaneous bootstrap or adjusted exact binomial gap intervals.")
+        if not isinstance(self.exclude_low_support, bool):
+            raise ValueError("exclude_low_support must be True or False.")
         if self.score_scale not in ("score", "probability"):
             raise ValueError("score_scale must be 'score' or 'probability'.")
         if (self.score_cutoff is None) != (self.score_operator is None):

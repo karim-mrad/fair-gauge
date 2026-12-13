@@ -11,34 +11,10 @@ from fair_gauge.config import AuditConfig
 from fair_gauge.core.intersections import summarize_by_intersection
 from fair_gauge.core.performance import summarize_performance
 from fair_gauge.core.reliability import collect_reliability_warnings
-from fair_gauge.core.uncertainty import (
-    accuracy_with_bootstrap_interval,
-    gap_with_adjusted_exact_interval,
-    demographic_parity_with_bootstrap_interval,
-    equal_opportunity_with_bootstrap_interval,
-    equalized_odds_with_bootstrap_interval,
-    predictive_parity_with_bootstrap_interval,
-    with_wilson_intervals,
-    pairwise_rate_comparisons,
-)
-from fair_gauge.core.fairness import (
-    accuracy_difference,
-    demographic_parity_difference,
-    equal_opportunity_difference,
-    equalized_odds_difference,
-    predictive_parity_difference,
-)
+from fair_gauge.core.gaps import overall_gaps
+from fair_gauge.core.uncertainty import with_wilson_intervals, pairwise_rate_comparisons
 from fair_gauge.io.validation import ValidationResult, validate_dataset
 from fair_gauge.results import AuditResult, ThresholdResult
-
-
-_OVERALL_GAPS = (
-    (demographic_parity_difference, demographic_parity_with_bootstrap_interval, ("selection_rate",)),
-    (equal_opportunity_difference, equal_opportunity_with_bootstrap_interval, ("tpr",)),
-    (equalized_odds_difference, equalized_odds_with_bootstrap_interval, ("tpr", "fpr")),
-    (predictive_parity_difference, predictive_parity_with_bootstrap_interval, ("precision",)),
-    (accuracy_difference, accuracy_with_bootstrap_interval, ("accuracy",)),
-)
 
 
 ENVIRONMENT_PACKAGES = (
@@ -139,14 +115,9 @@ def _audit_evaluation_rows(
         "seed": config.random_state,
         "confidence_level": level,
     }
-    gaps = _OVERALL_GAPS if "y_true" in rows.columns else _OVERALL_GAPS[:1]
-    if config.gap_interval_method == "bootstrap":
-        disparities = [bootstrap(by_group, **bootstrap_settings) for _, bootstrap, _ in gaps]
-    else:
-        disparities = [
-            gap_with_adjusted_exact_interval(measure(by_group), by_group, rates, level)
-            for measure, _, rates in gaps
-        ]
+    disparities = overall_gaps(
+        by_group, config, n_resamples=n_resamples, has_outcomes="y_true" in rows.columns,
+    )
     reference = None
     if reference_group is not None:
         reference = next(
@@ -172,6 +143,7 @@ def _audit_evaluation_rows(
         metadata={
             "confidence_level": level,
             "gap_interval_method": config.gap_interval_method,
+            "exclude_low_support": config.exclude_low_support,
             "bootstrap_n_resamples": n_resamples,
             "random_state": config.random_state,
             "min_group_size": config.min_group_size,

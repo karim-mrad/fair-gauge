@@ -123,7 +123,9 @@ def check_metrics(label, result, predicted, group_columns, observed=None):
         undefined += group_undefined
 
     names = GAPS if with_outcomes else {"demographic_parity_difference": GAPS["demographic_parity_difference"]}
-    gaps = {item.metric: item for item in result.disparities if item.reference_group is None}
+    # Fairlearn compares every group, so check the gap over every group. When low-support
+    # rates are left out of a headline, that gap is recorded in all_groups.
+    gaps = {item.metric: item.all_groups or item for item in result.disparities if item.reference_group is None}
     require(gaps.keys() == names.keys(), f"{label} disparity names differ")
     differences = frame.difference(method="between_groups")
     for name, rates in names.items():

@@ -203,6 +203,10 @@ def _run_details(result: AuditResult) -> list[tuple[str, object]]:
     method = meta.get("gap_interval_method")
     if method in GAP_INTERVAL_METHOD_LABELS:
         rows.append(("Overall gap intervals", GAP_INTERVAL_METHOD_LABELS[method]))
+    if meta.get("exclude_low_support") is not None:
+        rows.append(("Low-support rates in overall gaps",
+                     "Left out (gap over every group shown separately)" if meta["exclude_low_support"]
+                     else "Included"))
     for field, label in (
         ("min_group_size", "Minimum group size"), ("min_metric_denominator", "Minimum rate denominator"),
         ("bootstrap_n_resamples", "Bootstrap draws"), ("random_state", "Audit seed"),
@@ -281,14 +285,33 @@ def _add_measurements(story, styles, result: AuditResult | ThresholdResult, scop
             info = estimate.bootstrap_metadata or {}
             reason = estimate.undefined_reason or info.get("interval_unavailable_reason")
             value = "n/a" if estimate.value is None else f"{estimate.value:.4g}{'×' if estimate.is_ratio else ''}"
+            if estimate.excluded_rates:
+                direction += ", low-support rates left out"
             rows.append((
                 _metric_name(estimate.metric), direction, value,
                 _interval_text(estimate.interval, reason),
             ))
+            everyone = estimate.all_groups
+            if everyone is not None:
+                rows.append((
+                    _metric_name(estimate.metric), "Every group, including low-support rates",
+                    "n/a" if everyone.value is None else f"{everyone.value:.4g}",
+                    _interval_text(everyone.interval, everyone.undefined_reason),
+                ))
         _add_table(
             story, styles, f"Group disparities{scope}", ["Metric", "Comparison", "Estimate", "Interval or reason"],
             rows, (0.26, 0.26, 0.11, 0.37),
         )
+        left_out = [
+            (_metric_name(estimate.metric), group_label(item.group_values), _metric_name(item.rate),
+             f"{item.denominator:,}")
+            for estimate in result.disparities for item in estimate.excluded_rates or ()
+        ]
+        if left_out:
+            _add_table(
+                story, styles, f"Rates left out of the overall gaps{scope}", ["Gap", "Group", "Rate", "Cases"],
+                left_out, (0.30, 0.36, 0.20, 0.14),
+            )
         evidence = next((estimate.component_rates for estimate in result.disparities
                          if estimate.metric == "equalized_odds_difference"), None)
         if evidence:
@@ -414,6 +437,17 @@ def _build_pdf(result: AuditResult, stream: BinaryIO, *, model_summary: ModelExp
         "A zero reference rate leaves the ratio undefined.",
         "n/a marks an unavailable estimate or interval. Cutoff comparisons are exploratory and use the available scores.",
     ]
+    if meta.get("exclude_low_support"):
+        methods.append(
+            "An overall gap is the highest group rate minus the lowest. Small groups push it upward, because a "
+            f"rate on a few cases moves in large steps. Rates with fewer than {meta.get('min_metric_denominator', 1):,} "
+            "cases are left out of each overall gap. The gap over every group is reported next to it with "
+            "adjusted exact binomial limits."
+        )
+    methods.append(
+        "When a group rate is 0% or 100%, the bootstrap has no spread to draw from, so that gap uses "
+        "adjusted exact binomial limits instead."
+    )
     if meta.get("gap_interval_method") == "bonferroni_clopper_pearson":
         methods.append(
             "Adjusted exact binomial limits use a Bonferroni adjustment across the rates for each overall gap. "
