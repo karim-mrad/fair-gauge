@@ -6,6 +6,25 @@ All notable changes to FairGauge are listed here. Versions follow
 ## [Unreleased]
 
 ### Changed
+- Fitted-model explanations now compare each case with a background sample
+  instead of a single reference row. By default this is 16 real rows drawn
+  with the audit seed: training rows for a model trained in the app, and
+  retained audit rows for an imported model. Rows are put in order by their
+  values before the draw, so reordering the CSV does not change the sample.
+  The baseline is the mean predicted probability of the background rows, and
+  the plain-language view names the background instead of a reference row.
+  **This changes feature effects and rankings for fitted models.**
+- The default exact-calculation allowance (`AttributionLimits.max_exact_work`)
+  rises from 1,000,000 to 1,500,000 work units, because the ten-feature Bank
+  Marketing checks need about 1.3 million with a 16-row background. The
+  **Larger sample (32 rows)** preset allows up to 3,000,000 for a full 32-row
+  draw, within the scoring-row and workspace limits.
+- The public benchmarks in `experiments/` explain cases with the same
+  16-row training sample as the app and check its recorded source, seed, pool
+  size and row IDs.
+- The README now uses the desktop's own labels for case explanations
+  (**Explain an audited row**, **Explain this row**), and links the Zenodo
+  DOIs for all versions and for v1.1.2.
 - Overall gaps (highest group rate minus lowest) now leave out rates that rest
   on fewer cases than the minimum rate denominator (10 by default). A rate on
   one or two cases can only be 0%, 50% or 100%, so it pushes this gap upward:
@@ -45,6 +64,34 @@ All notable changes to FairGauge are listed here. Versions follow
   not in a headline gap.
 
 ### Added
+- Model setup offers five explanation backgrounds: the default 16-row sample,
+  a smaller 8-row sample, a larger 32-row sample, an alternate 16-row sample
+  drawn with a different seed, and a 16-row sample of held-out audit rows.
+  `train_and_audit` and `import_and_audit` take `background_size` and
+  `background_seed`, and `train_and_audit` also takes `background_from_audit`.
+- **Local explanation background** in the case view explains one row against
+  the audit background, a sample from an audited group, or exact audited row
+  numbers. In Python, use `AuditRun.explain(row, reference_group=...)` or
+  `AuditRun.explain(row, reference_rows=[...])`.
+- **Compare group effects** in **Model explanation** explains up to 32 cases
+  from each of two audited groups against the same background. It shows the
+  mean signed effect of each feature in both groups and the difference in
+  their mean predicted probabilities, with warnings for low support, missing
+  feature evidence and incomplete sampling convergence. In Python, use
+  `AuditRun.explain_group_difference`.
+- Audit metadata and case JSON record `explanation_background`: its source,
+  row count, source row IDs, candidate pool size, sampling method, seed and a
+  SHA-1 hash of the rows. **Save case JSON** records which rows were used.
+- `experiments/validate_framework.py` adds a background sensitivity
+  experiment. On a synthetic four-feature problem, it checks exact effects
+  with seeded random backgrounds, weighted k-means representatives and
+  reordered rows for three classifiers, and records how often the leading
+  features change. The results go to `background_sensitivity` in
+  `reports/experimental-validation.json`.
+- `--compare-shap` also checks those effects against `shap.ExactExplainer`
+  with the same background, to within 1e-12. Install `shap==0.51.0`, the last
+  release that supports Python 3.11. `CITATION.cff` now lists the SHAP paper
+  as a reference.
 - `AuditConfig.exclude_low_support` (default `True`) and the matching desktop
   setting **Rates below the denominator threshold**.
 - Each overall gap records `excluded_rates`, the group rates it leaves out and
