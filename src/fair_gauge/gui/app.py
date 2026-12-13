@@ -26,7 +26,7 @@ from fair_gauge.io.validation import validate_dataset
 from fair_gauge.model_runtime import runtime_for
 from fair_gauge.workflows import CLASSIFIERS
 
-STEPS = ("Open & inspect", "Map columns", "Review & run", "Explore results")
+STEPS = ("Open & Inspect", "Map Columns", "Review & Run", "Explore Results")
 HINTS = ("Inspect your CSV", "Define roles & labels", "Validate before auditing", "Compare group outcomes")
 PREVIEW_PAGE_SIZE = 100
 SCALE = {"General numeric score": "score", "Probability (0–1)": "probability"}
@@ -750,7 +750,7 @@ class AuditApp(tk.Tk):
                 message(parent, self.file_error, "error")
             self.header_repair.build(parent)
             return
-        self.heading(parent, "Inspect your dataset" if self.dataset else "Start with a CSV",
+        self.heading(parent, "Inspect Your Dataset" if self.dataset else "Start With a CSV",
                      "Open a local file, check its columns, and decide which rows belong in the audit.")
         if self.file_error:
             message(parent, f"We couldn't read this file as a CSV. {self.file_error} "
@@ -769,13 +769,13 @@ class AuditApp(tk.Tk):
         text(summary, f"{profile.row_count:,} source rows  ·  {profile.column_count:,} columns", color=MUTED)
         if self.dataset.repair is not None:
             repair = self.dataset.repair
-            _, log = card(parent, "Header change log")
+            _, log = card(parent, "Header Change Log")
             text(log, f"Source file {repair.source.name}", color=MUTED)
             for change in repair.changes:
                 text(log, change.description, color=MUTED)
-        _, preview = card(parent, "Data preview")
+        _, preview = card(parent, "Data Preview")
         self._data_preview(preview)
-        _, columns = card(parent, "Column profile")
+        _, columns = card(parent, "Column Profile")
         names = ["column", "inferred_type", "missing_count", "distinct_count"]
         data_table(columns, ("Column", "Inferred type", "Missing values", "Distinct values"),
                    profile.columns[names].itertuples(index=False, name=None), column_dividers=True)
@@ -869,39 +869,40 @@ class AuditApp(tk.Tk):
                 self._footer()
 
     def _mapping(self, parent):
-        self.heading(parent, "Map columns", "Choose a prediction source and identify outcomes and group attributes.")
-        predictions, outcomes = self.pair(parent, "Prediction inputs", "Outcome and label semantics")
+        self.heading(parent, "Map Columns", "Choose a prediction source and identify outcomes and group attributes.")
+        predictions, outcomes = self.pair(parent, "Prediction Source and Decision Rule",
+                                          "Observed Outcomes and Label Semantics")
         self.mode_buttons = self._radios(predictions, "mode", [(mode, mode) for mode in MODES],
                                         lambda: self._sync_mapping(refresh_labels=True))
-        self.prediction_row = self._field(predictions, "prediction", "Predicted-label column *", values=self.options,
+        self.prediction_row = self._field(predictions, "prediction", "Predicted-Label Column *", values=self.options,
                                           changed=self._label_columns_changed)
-        self.score_row = self._field(predictions, "score", "Score column *", values=self.options,
+        self.score_row = self._field(predictions, "score", "Predicted Score Column *", values=self.options,
                                      help_text="Choose a numeric score for cutoff exploration or score-derived predictions.")
-        self.scale_row = self._field(predictions, "scale", "Score interpretation", values=tuple(SCALE))
-        self.operator_row = self._field(predictions, "operator", "Comparison operator", values=OPERATORS)
+        self.scale_row = self._field(predictions, "scale", "Score Interpretation", values=tuple(SCALE))
+        self.operator_row = self._field(predictions, "operator", "Comparison Operator", values=OPERATORS)
         self.cutoff_row = self._field(predictions, "cutoff", "Cutoff *")
         self.model_controls = ctk.CTkFrame(predictions, fg_color="transparent")
         self._build_model_controls(self.model_controls)
         self.rule_hint = text(predictions, "", color=MUTED)
-        self._field(outcomes, "positive", "Positive label *", help_text="Enter the exact, case-sensitive value.")
-        negative_row = self._field(outcomes, "negative", "Negative label")
-        self.negative_label_caption = negative_row.grid_slaves(row=0, column=0)[0]
-        self.target_row = self._field(outcomes, "target", "Observed outcome", values=self.options,
+        self.target_row = self._field(outcomes, "target", "Observed Outcome", values=self.options,
                                       help_text="Choose the column with what actually happened.",
                                       changed=self._outcome_mapping_changed)
-        self.outcome_mapping_row = self._field(outcomes, "outcome_mapping", "Outcome mapping rule",
+        self.outcome_mapping_row = self._field(outcomes, "outcome_mapping", "Outcome Mapping Rule",
                                                values=tuple(OUTCOME_MAPPINGS), changed=self._outcome_mapping_changed)
         self.outcome_mapping_hint = label(self.outcome_mapping_row, "", size=12, color=MUTED, wrap=True)
         self.outcome_mapping_hint.grid(row=1, column=0, columnspan=3, sticky="ew", pady=(2, 0))
+        self._field(outcomes, "positive", "Positive Label *", help_text="Enter the exact, case-sensitive value.")
+        negative_row = self._field(outcomes, "negative", "Negative Label")
+        self.negative_label_caption = negative_row.grid_slaves(row=0, column=0)[0]
 
-        _, groups = card(parent, "Sensitive attributes")
+        _, groups = card(parent, "Sensitive Attributes")
         text(groups, "Choose 1 to 3 columns to compare across groups. Selecting more than one lets you "
              "examine combinations of those groups.", color=MUTED)
         self.attribute_rows = []
         for index in range(1, 4):
             attribute = self._field(groups, f"group{index}", f"Attribute {index}" + (" *" if index == 1 else ""),
                                     values=self.options, changed=lambda i=index: self._attribute_changed(i))
-            bins = self._field(groups, f"bins{index}", "Numeric bin edges",
+            bins = self._field(groups, f"bins{index}", "Numeric Bin Edges",
                                help_text="Optional comma-separated edges covering all values. Bins include their "
                                "upper edge. The first bin also includes its lower edge.")
             self.attribute_rows.append((attribute, bins))
@@ -918,7 +919,7 @@ class AuditApp(tk.Tk):
 
     def _sync_outcome_mapping(self):
         rule = self._outcome_mapping()
-        self.negative_label_caption.configure(text="Negative label *" if rule == "other_positive" else "Negative label")
+        self.negative_label_caption.configure(text="Negative Label *" if rule == "other_positive" else "Negative Label")
         if not self._column("target"):
             self.outcome_mapping_row.pack_forget()
             return
@@ -1011,7 +1012,7 @@ class AuditApp(tk.Tk):
     def _build_model_controls(self, parent):
         self.training_fields = ctk.CTkFrame(parent, fg_color="transparent")
         self._field(self.training_fields, "algorithm", "Classifier", values=tuple(CLASSIFIERS))
-        self._field(self.training_fields, "holdout", "Held-out rows (%)")
+        self._field(self.training_fields, "holdout", "Held-Out Rows (%)")
         self.import_fields = ctk.CTkFrame(parent, fg_color="transparent")
         self.feature_fields = ctk.CTkFrame(parent, fg_color="transparent")
         for container, key, title, choose in (
@@ -1031,12 +1032,12 @@ class AuditApp(tk.Tk):
         self.feature_summary = label(self.feature_fields, "", color=MUTED, wrap=True)
         self.feature_summary.grid(row=1, column=0, sticky="ew")
         self.model_cutoff_row = self._field(
-            parent, "model_cutoff", "Probability cutoff",
+            parent, "model_cutoff", "Probability Cutoff",
             help_text="Optional. Enter 0 to 1 to predict the positive class at or above the cutoff. "
                       "Leave blank to use the classifier’s labels.",
         )
         self.background_row = self._field(
-            parent, "explanation_background", "Explanation background", values=tuple(BACKGROUND_CHOICES),
+            parent, "explanation_background", "Explanation Background", values=tuple(BACKGROUND_CHOICES),
             help_text="Reproducibly sample up to the selected number of real rows. The default pool is training "
                       "rows for a trained model or retained audit rows for an imported model. Predictions are unchanged.",
         )
@@ -1081,7 +1082,7 @@ class AuditApp(tk.Tk):
         default = "Skip" if training else "Auto"
         options = (default, *FEATURE_TYPES) if training else FEATURE_TYPES
         window = tk.Toplevel(self, bg=WHITE)
-        window.title("Model features")
+        window.title("Model Features")
         window.geometry(f"{self.px(510)}x{self.px(410)}")
         window.transient(self)
         text(window, "Choose training inputs. Include sensitive attributes only if intended." if training else
@@ -1308,7 +1309,7 @@ class AuditApp(tk.Tk):
 
 
     def _review(self, parent):
-        self.heading(parent, "Review before you run",
+        self.heading(parent, "Review Before You Run",
                      "Confirm the prediction rule, row exclusions, confidence level, and support thresholds.")
         self.review_outcome = ctk.CTkFrame(parent, fg_color="transparent")
         if self.busy:
@@ -1324,7 +1325,7 @@ class AuditApp(tk.Tk):
             message(self.review_outcome, f"Validation complete. {metadata['included_rows']:,} rows will be analyzed; "
                     f"{len(metadata['excluded_rows']):,} excluded. Confidence: {confidence * 100:g}%.", "success")
             if mapping := metadata.get("outcome_mapping"):
-                _, outcome = card(self.review_outcome, "Observed outcome mapping")
+                _, outcome = card(self.review_outcome, "Observed Outcome Mapping")
                 matched, fallback = ("Positive", "Negative") if mapping["rule"] == "other_negative" else ("Negative", "Positive")
                 counts = mapping["fallback_counts"]
                 text(outcome, f"{mapping['matched_rows']:,} rows matched {mapping['label']!r} → {matched}")
@@ -1339,7 +1340,7 @@ class AuditApp(tk.Tk):
 
         config = self._config(mapping_only=True)
         retention = self._retention(config)
-        summary, counts = self.pair(parent, "Configuration summary", "Row retention preview")
+        summary, counts = self.pair(parent, "Configuration Summary", "Row Retention Preview")
         model = self._model_settings()
         if model is None:
             rule = (f"Use supplied labels in {config.prediction_column!r} as the baseline."
@@ -1391,7 +1392,7 @@ class AuditApp(tk.Tk):
             text(counts, f"{retention.missing_optional_scores:,} otherwise eligible rows lack optional scores. "
                  "They remain eligible for the supplied-label baseline.", color=MUTED)
 
-        _, missing = card(parent, "Missing required values")
+        _, missing = card(parent, "Missing Required Values")
         text(missing, "Review which rows and groups are affected before excluding rows from the audit.", color=MUTED)
         stop, _exclude = self._radios(missing, "missing", [
             ("Stop until missing values are fixed", "error"),
@@ -1410,24 +1411,24 @@ class AuditApp(tk.Tk):
                          item.before, item.excluded, item.after)
                         for item in impact.itertuples() if item.excluded], numeric=(2, 3, 4))
 
-        _, settings_card = card(parent, "Confidence and reliability")
-        self._field(settings_card, "confidence", "Confidence level", values=CONFIDENCE_CHOICES,
+        _, settings_card = card(parent, "Confidence and Reliability")
+        self._field(settings_card, "confidence", "Confidence Level", values=CONFIDENCE_CHOICES,
                     help_text="Wilson intervals for proportions.", changed=self._show_custom)
-        self.custom_row = self._field(settings_card, "custom", "Custom confidence (%)", help_text="Enter 50% to 99.9%.")
+        self.custom_row = self._field(settings_card, "custom", "Custom Confidence (%)", help_text="Enter 50% to 99.9%.")
         self._show_custom()
         self.action(settings_card, "Hide advanced settings" if self.advanced else "Show advanced settings",
                     self._toggle_advanced, enabled=not self.busy).pack(anchor="w", pady=3)
         if self.advanced:
-            self._field(settings_card, "group_min", "Small-group warning threshold",
+            self._field(settings_card, "group_min", "Small-Group Warning Threshold",
                         help_text="Warn below this group row count.")
-            self._field(settings_card, "rate_min", "Metric-denominator warning threshold",
+            self._field(settings_card, "rate_min", "Metric-Denominator Warning Threshold",
                         help_text="Warn below this metric’s relevant row count.")
-            self._field(settings_card, "gap_method", "Overall gap intervals", values=tuple(GAP_METHODS))
-            self._field(settings_card, "low_support", "Rates below the denominator threshold",
+            self._field(settings_card, "gap_method", "Overall Gap Intervals", values=tuple(GAP_METHODS))
+            self._field(settings_card, "low_support", "Rates Below the Denominator Threshold",
                         values=tuple(LOW_SUPPORT_CHOICES),
                         help_text="Rates on very few cases can make the highest-minus-lowest gap look larger "
                                   "than it is. When left out, the gap over every group is still shown.")
-            self._field(settings_card, "review_limit_pp", "Fairness review limit (percentage points)",
+            self._field(settings_card, "review_limit_pp", "Fairness Review Limit (Percentage Points)",
                         help_text="Optional. Compare group rate gaps with this limit in the plain-language summary.")
         if self.busy:
             for widget in self.field_widgets.values():

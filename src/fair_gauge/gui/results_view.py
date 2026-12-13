@@ -1,5 +1,6 @@
 """Present baseline and exploratory audit results without changing the run snapshot."""
 from pathlib import Path
+import re
 import tkinter as tk
 from tkinter import filedialog, ttk
 
@@ -12,7 +13,7 @@ from fair_gauge.gui.widgets import (
 from fair_gauge.reporting.exporter import export_charts, export_json, export_pdf
 from fair_gauge.reporting.interpretation import fairness_findings, review_context
 
-TABS = ("Overview", "Groups & intersections", "Disparities", "Thresholds", "Model explanation")
+TABS = ("Overview", "Groups & Intersections", "Disparities", "Thresholds", "Model Explanation")
 METRICS = {
     "selection_rate": "Selection rate", "accuracy": "Accuracy", "precision": "Precision",
     "tpr": "Recall (true-positive rate)", "fpr": "False-positive rate", "fnr": "False-negative rate",
@@ -27,6 +28,7 @@ RATE_COUNTS = {
 }
 NO_OUTCOME = ("Observed outcome not selected. Accuracy, precision, recall, false-positive/negative rates, "
               "and outcome-based disparities are unavailable.")
+WARNING_CODE = re.compile(r"([A-Z][A-Z0-9_]+:)\s+(.*)", re.DOTALL)
 STALE = "Results are out of date. You changed the setup. Revalidate and rerun to refresh results."
 EXPORT_FORMATS = {
     "json": (".json", "JSON files", export_json),
@@ -86,6 +88,14 @@ def gap_note(estimate):
                 note += f" ({interval_text(everyone.interval, difference=True, method=False)})"
         notes.append(note)
     return " · ".join(note for note in notes if note) or "—"
+
+
+def _notice(parent, notice):
+    """A warning box with its code, such as SMALL_GROUP:, in bold."""
+    match = WARNING_CODE.fullmatch(notice)
+    if match is None:
+        return message(parent, notice, "warning")
+    return message(parent, match.group(2), "warning", lead=match.group(1))
 
 
 class ResultsView:
@@ -160,9 +170,10 @@ class ResultsView:
                 if columns in breakdowns:
                     return columns
 
-        tab = state.get("tab")
-        self.tab = TABS.index(tab) if tab in TABS else 0
-        self.columns = saved_breakdown(state.get("breakdown")) or next(iter(breakdowns))
+        # Case-insensitive so sessions saved before tab names were capitalized reopen on the same tab.
+        tab = str(state.get("tab", "")).casefold()
+        self.tab = next((index for index, name in enumerate(TABS) if name.casefold() == tab), 0)
+        self.columns = saved_breakdown(state.get("breakdown")) or tuple(self.run.config.sensitive_columns)
         self.confusion_breakdown = saved_breakdown(state.get("confusion_breakdown")) or ()
         metric = state.get("group_metric")
         if isinstance(metric, str) and metric in self.run.baseline.overall.rates:
@@ -192,7 +203,8 @@ class ResultsView:
     def build(self, parent):
         config = self.run.config
         if self.columns is None:
-            self.columns = (config.sensitive_columns[0],)
+            # Multiple sensitive attributes default to their full combination, not the first attribute alone.
+            self.columns = tuple(config.sensitive_columns)
             scores = self.run.scores
             initial = config.score_cutoff
             if initial is None and not scores.empty:
@@ -200,7 +212,7 @@ class ResultsView:
             self.cutoff.set("" if initial is None else str(initial))
             self.operator.set(config.score_operator or ">=")
 
-        self.app.heading(parent, "Audit results",
+        self.app.heading(parent, "Audit Results",
                          "Compare group rates, explain the model or individual predictions, or export the audit.")
         if self.app.stale:
             message(parent, STALE, "warning")
@@ -266,23 +278,23 @@ class ResultsView:
         if self.app.stale:
             return
         if self.run.audit.model is None:
-            _, panel = card(parent, "Model explanation")
+            _, panel = card(parent, "Model Explanation")
             text(panel, self.run.audit.explain_model().text)
             return
         summary = self.model_summary
         if self.model_pending is not None:
             message(parent, "Calculating feature effects across audit cases…")
         elif summary is None:
-            _, panel = card(parent, "Model explanation")
+            _, panel = card(parent, "Model Explanation")
             if self.model_error:
                 message(panel, self.model_error, "error")
             self.app.action(panel, "Explain model", self._explain_model, primary=True,
                             enabled=self.group_pending is None).pack(anchor="w")
         else:
-            _, plain = card(parent, "Plain language")
+            _, plain = card(parent, "Plain Language")
             text(plain, summary.text)
             if summary.ranked_features:
-                _, technical = card(parent, "Technical evidence")
+                _, technical = card(parent, "Technical Evidence")
                 background = self.run.baseline.metadata["explanation_background"]
                 text(technical, f"{summary.explained_rows:,} verified of {summary.selected_rows:,} selected "
                      f"and {summary.audited_rows:,} audited. Shared background: {background['rows']:,} rows "
@@ -297,7 +309,7 @@ class ResultsView:
         self._group_explanation(parent)
 
     def _group_explanation(self, parent):
-        _, panel = card(parent, "Compare feature effects between groups")
+        _, panel = card(parent, "Compare Feature Effects Between Groups")
         self._breakdown_picker(panel)
         reference, comparison = self._indices()
         if comparison is None:
@@ -305,8 +317,8 @@ class ResultsView:
             return
         names = [group_name(group.group_values) for group in self.groups]
         candidates = [i for i in range(len(names)) if i != reference]
-        self._choose(panel, "Reference group", names, reference, self._set_reference, key="reference")
-        self._choose(panel, "Comparison group", [names[i] for i in candidates], candidates.index(comparison),
+        self._choose(panel, "Reference Group", names, reference, self._set_reference, key="reference")
+        self._choose(panel, "Comparison Group", [names[i] for i in candidates], candidates.index(comparison),
                      lambda i: self._set_comparison(candidates[i]), key="comparison")
         text(panel, "Compare signed average effects using the same background. This describes the model's "
              "scores, not a gap in decision rates or evidence of causation.", color=MUTED)
@@ -354,7 +366,7 @@ class ResultsView:
                 self.group_summary = (key, summary)
             else:
                 self.group_error = (key, str(error))
-            if self.app.step == 3 and TABS[self.tab] == "Model explanation" and self.content.winfo_exists():
+            if self.app.step == 3 and TABS[self.tab] == "Model Explanation" and self.content.winfo_exists():
                 self._render_tab()
 
         self.app.background(lambda: run.audit.explain_group_difference(
@@ -378,12 +390,12 @@ class ResultsView:
                 return
             self.model_summary = summary
             self.model_error = "" if error is None else str(error)
-            if self.app.step == 3 and TABS[self.tab] == "Model explanation" and self.content.winfo_exists():
+            if self.app.step == 3 and TABS[self.tab] == "Model Explanation" and self.content.winfo_exists():
                 self._render_tab()
 
         self.app.background(run.audit.explain_model, finished)
 
-    def _choose(self, parent, title, choices, current, change, *, width=28, key=None, enabled=True):
+    def _choose(self, parent, title, choices, current, change, *, width=28, key=None, enabled=True, default=0):
         frame = tk.Frame(parent, bg=WHITE)
         frame.pack(fill="x", pady=(self.app.px(1), self.app.px(7)))
         label(frame, title, size=12, bold=True, width=116).pack(side="left", padx=(0, self.app.px(10)))
@@ -401,9 +413,9 @@ class ResultsView:
 
         def clear():
             widget.focus_set()
-            if widget.current() != 0:
-                widget.current(0)
-                change(0)
+            if widget.current() != default:
+                widget.current(default)
+                change(default)
 
         self.app.action(frame, "Clear", clear, enabled=enabled).pack(side="left", padx=(self.app.px(6), 0))
         return widget
@@ -421,8 +433,9 @@ class ResultsView:
             self.threshold_error = ""
             self._rerender("breakdown")
 
-        self._choose(parent, "Group by", [" · ".join(columns) for columns in choices], choices.index(self.columns),
-                     changed, key="breakdown", enabled=not self.exploring)
+        self._choose(parent, "Group By", [" · ".join(columns) for columns in choices], choices.index(self.columns),
+                     changed, key="breakdown", enabled=not self.exploring,
+                     default=choices.index(tuple(self.run.config.sensitive_columns)))
 
     def _rerender(self, key=None):
         self._render_tab()
@@ -461,7 +474,7 @@ class ResultsView:
             text(content, value, size=23, bold=True, pady=(0, 3))
             text(content, detail, size=11, color=MUTED, pady=0)
 
-        chart, overall = self.app.pair(parent, "Selection rate by group", "Overall metrics")
+        chart, overall = self.app.pair(parent, "Selection Rate by Group", "Overall Metrics")
         text(chart, f"Share of retained rows predicted {self.run.config.positive_label!r}.", color=MUTED)
         self._chart(chart, self.groups)
         self.app.action(chart, "View groups", lambda: self._switch_tab(1)).pack(anchor="w", pady=(5, 0))
@@ -483,12 +496,58 @@ class ResultsView:
             anchor="w", pady=(8, 0))
 
         self._confusion_panel(parent)
-        _, reliability = card(parent, "Reliability and data notices")
+        _, reliability = card(parent, "Warnings: Reliability and Data Notices")
         all_notices = list(dict.fromkeys([*result.warnings, *notices]))
         if all_notices:
-            data_table(reliability, ("Notice",), [(warning,) for warning in all_notices])
+            self._notices(reliability, all_notices)
         else:
             text(reliability, "No reliability notices for this run.", color=MUTED)
+
+    def _notices(self, parent, notices, visible=7):
+        """Show each notice wrapped in full; past the first few, scroll inside a fixed-height list."""
+        if len(notices) <= visible:
+            for notice in notices:
+                _notice(parent, notice)
+            return
+        box = tk.Frame(parent, bg=WHITE)
+        box.pack(fill="x")
+        box.columnconfigure(0, weight=1)
+        canvas = tk.Canvas(box, bg=WHITE, highlightthickness=0, height=1, yscrollincrement=self.app.px(18))
+        canvas.grid(row=0, column=0, sticky="ew")
+        bar = ttk.Scrollbar(box, orient="vertical", command=canvas.yview)
+        bar.grid(row=0, column=1, sticky="ns", padx=(self.app.px(6), 0))
+        canvas.configure(yscrollcommand=bar.set)
+        inner = tk.Frame(canvas, bg=WHITE)
+        window = canvas.create_window(0, 0, anchor="nw", window=inner)
+        boxes = [_notice(inner, notice) for notice in notices]
+
+        pending = False
+
+        def fit():
+            nonlocal pending
+            pending = False
+            if not canvas.winfo_exists():
+                return
+            # The viewport ends where the next notice begins, so exactly `visible` notices show at once.
+            canvas.configure(height=max(1, boxes[visible].winfo_y()),
+                             scrollregion=(0, 0, inner.winfo_width(), inner.winfo_height()))
+
+        def refit(_event=None):
+            # Wrapping settles after several layout passes; measure once they have finished.
+            nonlocal pending
+            if not pending:
+                pending = True
+                canvas.after_idle(fit)
+
+        def scroll(direction):
+            before = canvas.yview()
+            canvas.yview_scroll(direction, "units")
+            return canvas.yview() != before
+
+        for widget in (inner, *boxes):
+            widget.bind("<Configure>", refit, add="+")
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(window, width=event.width))
+        box.scroll_vertical = scroll
 
     def _confusion_panel(self, parent):
         overall = self.run.baseline.overall
@@ -496,7 +555,7 @@ class ResultsView:
             message(parent, NO_OUTCOME)
             return
 
-        _, panel = card(parent, "Confusion counts")
+        _, panel = card(parent, "Confusion Counts")
         breakdowns = self.run.breakdowns
         choices = [(), *breakdowns]
         all_rows = "All analyzed rows"
@@ -517,7 +576,7 @@ class ResultsView:
                                "False negatives"), rows, numeric=(1, 2, 3, 4, 5))
 
         current = choices.index(self.confusion_breakdown)
-        self._choose(panel, "Group by", [all_rows, *(" · ".join(columns) for columns in breakdowns)],
+        self._choose(panel, "Group By", [all_rows, *(" · ".join(columns) for columns in breakdowns)],
                      current, show_counts)
         table.pack(fill="x")
         show_counts(current)
@@ -644,15 +703,15 @@ class ResultsView:
             details.append(("Confusion counts",
                             f"TP {counts.true_positives:,} · FP {counts.false_positives:,} · "
                             f"TN {counts.true_negatives:,} · FN {counts.false_negatives:,}"))
-        title = group_name(group.group_values) if group.group_values else "Overall metric details"
+        title = group_name(group.group_values) if group.group_values else "Overall Metric Details"
         self.app.show_detail(invoker, title, details)
 
     def _groups(self, parent):
-        _, controls = card(parent, "Group breakdown")
+        _, controls = card(parent, "Group Breakdown")
         self._breakdown_picker(controls)
         groups = self.groups
         reference, _ = self._indices()
-        self._choose(controls, "Reference group", [group_name(group.group_values) for group in groups],
+        self._choose(controls, "Reference Group", [group_name(group.group_values) for group in groups],
                      reference, self._set_reference, key="reference")
         self._metric_picker(controls, groups[0].rates)
         text(controls, "Difference = comparison group − reference group, in percentage points.", color=MUTED)
@@ -661,7 +720,7 @@ class ResultsView:
             self.app.action(controls, "View intersections",
                             lambda: self._set_breakdown(intersections[-1]), enabled=not self.exploring).pack(anchor="w")
         level = self.run.config.confidence_level
-        title = "Intersection results" if len(self.columns) > 1 else f"Group results · {self.columns[0]}"
+        title = "Intersection Results" if len(self.columns) > 1 else f"Group Results · {self.columns[0]}"
         _, table = card(parent, title)
         metric = self.group_metric
         headings = [
@@ -696,23 +755,23 @@ class ResultsView:
         self._rerender("comparison")
 
     def _disparities(self, parent):
-        _, controls = card(parent, "Compare groups")
+        _, controls = card(parent, "Compare Groups")
         self._breakdown_picker(controls)
         text(controls, "Difference = comparison group − reference group, in percentage points. "
              "Disparate impact divides the comparison selection rate by the reference rate.", color=MUTED)
         groups = self.groups
         names = [group_name(group.group_values) for group in groups]
         reference, comparison = self._indices()
-        self._choose(controls, "Reference group", names, reference, self._set_reference, key="reference")
+        self._choose(controls, "Reference Group", names, reference, self._set_reference, key="reference")
         if comparison is not None:
             candidates = [index for index in range(len(groups)) if index != reference]
-            self._choose(controls, "Comparison group", [names[index] for index in candidates], candidates.index(comparison),
+            self._choose(controls, "Comparison Group", [names[index] for index in candidates], candidates.index(comparison),
                          lambda index: self._set_comparison(candidates[index]), key="comparison")
             self._pairwise_table(parent, groups[comparison], groups[reference])
         else:
             message(controls, "A comparison needs two groups in the selected breakdown.")
 
-        _, aggregate = card(parent, "Gaps across all groups in this breakdown")
+        _, aggregate = card(parent, "Gaps Across All Groups in This Breakdown")
         text(aggregate, "The highest rate minus the lowest rate. Equalized odds uses the larger of the "
              "true-positive and false-positive rate gaps.", color=MUTED)
         breakdown = self.run.breakdowns[self.columns]
@@ -741,7 +800,7 @@ class ResultsView:
         ]
         if not rows:
             return
-        _, table = card(parent, "Rates left out of the gaps")
+        _, table = card(parent, "Rates Left Out of the Gaps")
         text(table, f"These rates have fewer than {self.run.config.min_metric_denominator:,} cases, so a "
              "single case can swing them by many points. Each gap above leaves them out, and its note gives "
              "the gap over every group.", color=MUTED)
@@ -752,7 +811,7 @@ class ResultsView:
                          if estimate.metric == "equalized_odds_difference"), None)
         if not evidence:
             return
-        _, table = card(parent, "Equalized odds counts by group")
+        _, table = card(parent, "Equalized Odds Counts by Group")
         rows = [
             (group_name(group.group_values), rate_and_count(group.rates.get("tpr")), rate_and_count(group.rates.get("fpr")))
             for group in evidence
@@ -760,7 +819,7 @@ class ResultsView:
         data_table(table, ("Group", "Recall (TP / observed positives)", "FPR (FP / observed negatives)"),
                    rows, numeric=(1, 2))
 
-    def _pairwise_table(self, parent, comparison, reference, *, title="Pairwise disparities"):
+    def _pairwise_table(self, parent, comparison, reference, *, title="Pairwise Disparities"):
         _, table = card(parent, title)
         text(table, f"{group_name(comparison.group_values)} vs {group_name(reference.group_values)}", bold=True)
         text(table, "The selection-rate ratio is disparate impact. Select a row and press Enter to see "
@@ -804,7 +863,7 @@ class ResultsView:
         return "Probability (0–1)" if self.run.config.score_scale == "probability" else "General numeric score"
 
     def _thresholds(self, parent):
-        _, controls = card(parent, "Exploratory cutoff")
+        _, controls = card(parent, "Exploratory Cutoff")
         scores = self.run.scores
         if scores.empty:
             reason = ("The mapped score column has no usable scores." if self.run.config.score_column else
@@ -823,7 +882,7 @@ class ResultsView:
 
         controls_row = tk.Frame(controls, bg=WHITE)
         controls_row.pack(fill="x", pady=(3, 6))
-        label(controls_row, "Comparison operator", size=12, bold=True).pack(side="left", padx=(0, 7))
+        label(controls_row, "Comparison Operator", size=12, bold=True).pack(side="left", padx=(0, 7))
         operator = ttk.Combobox(controls_row, textvariable=self.operator, values=(">=", ">", "<=", "<"),
                                 width=4, state="readonly")
         operator.pack(side="left")
@@ -853,14 +912,14 @@ class ResultsView:
             return
         alternative = self.threshold.threshold_results[0]
         operator_used = self.threshold.metadata["threshold_exploration"]["operator"]
-        _, chart = card(parent, f"Exploratory selection rates · {operator_used} {alternative.threshold:g}")
+        _, chart = card(parent, f"Exploratory Selection Rates · {operator_used} {alternative.threshold:g}")
         self._chart(chart, alternative.by_group)
         overall = alternative.overall
-        _, metrics = card(parent, "Overall metrics at this cutoff")
+        _, metrics = card(parent, "Overall Metrics at This Cutoff")
         data_table(metrics, ("Metric", "Rate", "Numerator / denominator", "Confidence interval", "Note"),
                    [(METRICS[key], percent(rate.value), support(rate), interval_text(rate.interval),
                      rate.undefined_reason or "—") for key, rate in overall.rates.items()], numeric=(1, 2))
-        _, table = card(parent, "Baseline and exploratory rates by group")
+        _, table = card(parent, "Baseline and Exploratory Rates by Group")
         self._metric_picker(table, overall.rates)
         metric = self.group_metric
         points = {tuple(group.group_values.items()): group for group in alternative.by_group}
@@ -886,7 +945,7 @@ class ResultsView:
         if comparison is not None:
             scored_pair = engine.cutoff_group_pair(alternative, self.groups[comparison], self.groups[reference])
             if scored_pair is not None:
-                self._pairwise_table(parent, *scored_pair, title="Pairwise disparities at this cutoff")
+                self._pairwise_table(parent, *scored_pair, title="Pairwise Disparities at This Cutoff")
             else:
                 message(parent, "Pairwise comparisons need usable scores in both selected groups.")
         self._equalized_odds_counts(parent, alternative.disparities)

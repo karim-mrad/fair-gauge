@@ -53,7 +53,7 @@ class CaseView:
         if self.app.stale:
             return
 
-        _, panel = card(parent, "Explain an audited row")
+        _, panel = card(parent, "Explain an Audited Row")
         text(panel, "Select a case below or enter its source row number. Row numbers start at 1 after the CSV header. "
              "Explanations use the baseline prediction for that row.", color=MUTED)
         rows = self.app.run.rows
@@ -63,11 +63,11 @@ class CaseView:
         names = ["All groups", *(" · ".join(f"{key} = {value}" for key, value in group.items()) for group in groups)]
         if len(set(names)) != len(names):
             names = [names[0], *(f"{index}. {name}" for index, name in enumerate(names[1:], 1))]
-        group = self._picker(filters, "Cases in group", names)
+        group = self._picker(filters, "Cases in Group", names)
         group.current(self.group)
         group.bind("<<ComboboxSelected>>", lambda _event: self._filter(group=group.current()))
         if "y_true" in rows:
-            outcome = self._picker(filters, "Prediction outcome", tuple(OUTCOMES))
+            outcome = self._picker(filters, "Prediction Outcome", tuple(OUTCOMES))
             outcome.set(self.outcome)
             outcome.bind("<<ComboboxSelected>>", lambda _event: self._filter(outcome=outcome.get()))
         self.group_values = groups
@@ -82,7 +82,7 @@ class CaseView:
 
         controls = tk.Frame(panel, bg=WHITE)
         controls.pack(fill="x", pady=(3, 0))
-        label(controls, "Source row number", size=12, bold=True).pack(side="left")
+        label(controls, "Source Row Number", size=12, bold=True).pack(side="left")
         entry = ttk.Entry(controls, textvariable=self.source_row, width=10)
         entry.pack(side="left", padx=8)
         entry.bind("<Return>", lambda _event: self.explain())
@@ -97,19 +97,19 @@ class CaseView:
     def _build_background_picker(self, parent):
         panel = tk.Frame(parent, bg=WHITE)
         panel.pack(fill="x", pady=(6, 4))
-        choice = self._picker(panel, "Local explanation background", (AUDIT_BACKGROUND, REFERENCE_GROUP, REFERENCE_CASES),
+        choice = self._picker(panel, "Local Explanation Background", (AUDIT_BACKGROUND, REFERENCE_GROUP, REFERENCE_CASES),
                               width=190)
         choice.configure(textvariable=self.background_choice)
 
         group_frame = tk.Frame(panel, bg=WHITE)
-        group = self._picker(group_frame, "Reference group", tuple(self.reference_groups), width=190)
+        group = self._picker(group_frame, "Reference Group", tuple(self.reference_groups), width=190)
         group.configure(textvariable=self.reference_group)
         text(group_frame, "Samples evaluated rows from this group using the audit’s sample size and seed.", color=MUTED)
 
         rows_frame = tk.Frame(panel, bg=WHITE)
         field = tk.Frame(rows_frame, bg=WHITE)
         field.pack(fill="x")
-        label(field, "Reference source rows", size=12, bold=True, width=190).pack(side="left")
+        label(field, "Reference Source Rows", size=12, bold=True, width=190).pack(side="left")
         rows = ttk.Entry(field, textvariable=self.reference_rows)
         rows.pack(side="left", fill="x", expand=True)
         rows.bind("<Return>", lambda _event: self.explain())
@@ -272,13 +272,13 @@ class CaseView:
             message(self.evidence, self.error, "error")
         elif self.explanation is not None:
             source_row, explanation = self.explanation
-            _, header = card(self.evidence, f"Source row {source_row:,}")
+            _, header = card(self.evidence, f"Source Row {source_row:,}")
             text(header, "The case JSON includes group values and the reference details shown in the evidence.",
                  color=MUTED)
             self.app.action(header, "Save case JSON…", self.save).pack(anchor="w")
             self.save_feedback = text(header, self.notice, color=MUTED, pady=(6, 0))
             self.app.responsive = [group for group in self.app.responsive if group[0].winfo_exists()]
-            plain, technical = self.app.pair(self.evidence, "Plain language", "Technical evidence")
+            plain, technical = self.app.pair(self.evidence, "Plain Language", "Technical Evidence")
             text(plain, explanation.text)
             box = tk.Frame(technical, bg=WHITE)
             box.pack(fill="both", expand=True)

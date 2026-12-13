@@ -151,12 +151,18 @@ def card(parent, title=None, *, pack=True):
     return frame, content
 
 
-def message(parent, value, tone="info"):
+def message(parent, value, tone="info", *, lead=None):
+    """A tinted note. A `lead`, such as a warning code, is shown in bold before the wrapped text."""
     background, foreground = TONES[tone]
     frame = ctk.CTkFrame(parent, fg_color=background, corner_radius=3)
     frame.pack(fill="x", pady=(3, 8))
     widget = label(frame, value, color=foreground, wrap=True)
-    widget.pack(fill="x", padx=10, pady=7)
+    if lead is None:
+        widget.pack(fill="x", padx=10, pady=7)
+        return frame
+    frame.columnconfigure(1, weight=1)
+    label(frame, lead, color=foreground, bold=True).grid(row=0, column=0, sticky="nw", padx=(10, 6), pady=7)
+    widget.grid(row=0, column=1, sticky="ew", padx=(0, 10), pady=7)
     return frame
 
 

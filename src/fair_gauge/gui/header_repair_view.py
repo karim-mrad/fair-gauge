@@ -21,7 +21,7 @@ class HeaderRepairView:
     def build(self, parent):
         source = self.repair.source
         data = self.repair.data
-        self.app.heading(parent, "Fix CSV headers", "Give each kept column a distinct name before mapping your data.")
+        self.app.heading(parent, "Fix CSV Headers", "Give each kept column a distinct name before mapping your data.")
         _, summary = card(parent, source.name)
         text(summary, f"{len(data):,} data rows · {len(data.columns):,} source columns", color=MUTED)
         text(summary, "Compare up to five data rows below. A drop option is available when two copies of a "
@@ -34,7 +34,7 @@ class HeaderRepairView:
         for issue in self.repair.issues:
             groups[issue.name if issue.name.strip() else ""].append(issue)
         for name, issues in groups.items():
-            title = f"Duplicate header · {name}" if name else "Blank headers"
+            title = f"Duplicate Header · {name}" if name else "Blank Headers"
             _, panel = card(parent, title)
             positions = [issue.position for issue in issues]
             snippet = data.iloc[:5, [position - 1 for position in positions]]
@@ -47,7 +47,7 @@ class HeaderRepairView:
     def _field(self, parent, issue):
         field = tk.Frame(parent, bg=WHITE)
         field.pack(fill="x", pady=(0, 6))
-        label(field, f"Name for column {issue.position}", size=12, bold=True).pack(side="left", padx=(0, 8))
+        label(field, f"Name for Column {issue.position}", size=12, bold=True).pack(side="left", padx=(0, 8))
         entry = ttk.Entry(field, textvariable=self.names[issue.position], width=26)
         entry.pack(side="left", fill="x", expand=True)
         drop = self.drops.get(issue.position)

@@ -96,7 +96,7 @@ def _explain(app, row):
 
 
 def _explain_model(app):
-    _button(app, "Model explanation").invoke()
+    _button(app, "Model Explanation").invoke()
     _button(app.results.content, "Explain model").invoke()
     _finish(app, lambda: app.results.model_pending is not None)
     assert not app.results.model_error
@@ -250,14 +250,14 @@ def test_desktop_reviews_and_exports_the_observed_outcome_fallback(app, monkeypa
     assert app.outcome_mapping_row.winfo_manager() == "pack"
     app.form["outcome_mapping"].set(desktop.OUTCOME_MAPPING_LABELS["other_positive"])
     app.field_widgets["outcome_mapping"].event_generate("<<ComboboxSelected>>")
-    assert app.negative_label_caption.cget("text") == "Negative label *"
+    assert app.negative_label_caption.cget("text") == "Negative Label *"
     _button(app.footer_actions, "Continue to review").invoke()
     assert app.step == 1
     assert "Negative label" in app.field_errors["negative"].cget("text")
 
     app.form["outcome_mapping"].set(desktop.OUTCOME_MAPPING_LABELS["other_negative"])
     app.field_widgets["outcome_mapping"].event_generate("<<ComboboxSelected>>")
-    assert app.negative_label_caption.cget("text") == "Negative label"
+    assert app.negative_label_caption.cget("text") == "Negative Label"
     assert "outcome_label" not in app.field_widgets
     app.form["missing"].set("exclude")
 
@@ -293,7 +293,7 @@ def test_desktop_runs_explains_and_exports_all_prediction_sources(app, monkeypat
     assert run.baseline.overall.confusion_counts is None
     assert run.baseline.overall.rates["selection_rate"].numerator == 8
     assert "Verified feature effects require" in _explain(app, 1).feature_evidence_message
-    _button(app, "Model explanation").invoke()
+    _button(app, "Model Explanation").invoke()
     assert not list(_widgets(app.results.content, ttk.Treeview))
     assert "requires a fitted model" in run.audit.explain_model().text
     report = _export(app, monkeypatch, "Export JSON", tmp_path / "audit.json")

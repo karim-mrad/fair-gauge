@@ -35,7 +35,7 @@ def test_overview_confusion_counts_switch_breakdowns_independently(tmp_path, mon
 
     view._confusion_panel(object())
     _, caption, options, selected, select = choose.call_args.args
-    assert caption == "Group by"
+    assert caption == "Group By"
     assert options == [
         "All analyzed rows", "Region", "Employment", "Channel", "Region · Employment", "Region · Channel",
         "Employment · Channel", "Region · Employment · Channel",
@@ -59,3 +59,30 @@ def test_overview_confusion_counts_switch_breakdowns_independently(tmp_path, mon
     view.reset()
     view._confusion_panel(object())
     assert choose.call_args.args[3] == 0
+
+
+def test_multiple_sensitive_attributes_default_to_their_combination(tmp_path, monkeypatch):
+    path = tmp_path / "applications.csv"
+    path.write_text(
+        "Decision,Outcome,Region,Channel\n"
+        "1,1,North,Web\n1,0,North,Web\n0,0,South,Branch\n0,1,South,Branch\n",
+        encoding="utf-8",
+    )
+    dataset = engine_adapter.open_and_profile(path)
+    config = AuditConfig(["Region", "Channel"], target_column="Outcome", prediction_column="Decision")
+    checked = validate_dataset(dataset.data, config)
+    app = Mock(run=engine_adapter.run_existing_engine(dataset, config, checked))
+    monkeypatch.setattr(results_view.tk, "StringVar", Mock())
+    view = results_view.ResultsView(app)
+
+    view.restore_session_state({})
+    assert view.columns == ("Region", "Channel")
+    view.restore_session_state({"tab": "Model explanation"})
+    assert results_view.TABS[view.tab] == "Model Explanation"
+
+    choose = Mock()
+    monkeypatch.setattr(view, "_choose", choose)
+    view.columns = ("Region",)
+    view._breakdown_picker(object())
+    assert choose.call_args.args[2] == ["Region", "Channel", "Region · Channel"]
+    assert choose.call_args.kwargs["default"] == 2
