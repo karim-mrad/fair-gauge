@@ -150,6 +150,19 @@ def test_multirow_background_counts_each_hybrid_against_the_budget():
     np.testing.assert_allclose(terms, [.25, .5], rtol=0, atol=1e-12)
 
 
+@pytest.mark.parametrize(("background_rows", "tree_work"), [(16, 40), (32, 0)])
+def test_default_work_limit_allows_ten_feature_bank_explanations(background_rows, tree_work):
+    inputs = score_fixture(width=10).iloc[[0] * background_rows + [1]]
+    effects, budget, diagnostic = probability_effects(
+        inputs, lambda hybrids: hybrids.to_numpy().mean(axis=1), baseline=0., probability=1.,
+        fitted_width=29, tree_work=tree_work, limits=AttributionLimits(),
+    )
+    assert diagnostic["status"] == "exact"
+    assert budget["exact_subsets"] == 1024
+    assert budget["scored_rows"] == 1024 * background_rows
+    np.testing.assert_allclose(effects, [.1] * 10, rtol=0, atol=1e-12)
+
+
 def test_workspace_limit_preserves_verified_decision_trace():
     frame = score_fixture()
     estimator = DecisionTreeClassifier(random_state=5).fit(frame, [0, 1])

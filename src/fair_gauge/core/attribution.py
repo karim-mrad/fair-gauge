@@ -21,7 +21,8 @@ class AttributionLimits:
     """Per-case limits for probability attributions, in rows, work units and bytes."""
 
     max_exact_subsets: int = 1024
-    max_exact_work: int = 1_000_000
+    # Ten-feature Bank checks need about 1.3 million units with the sampled backgrounds.
+    max_exact_work: int = 1_500_000
     max_score_evaluations: int = 32_768
     max_working_bytes: int = 16 * 1024**2
     max_permutations: int = 1024
