@@ -10,6 +10,8 @@ Steps:
    race groups that have enough people. Smaller groups keep the original 0.5 cutoff.
 4. Audit the original and the adjusted decisions with FairGauge and compare the equalized-odds gap among the
    supported groups and across all groups.
+5. Record FairGauge's own headline gaps, which leave out rates on fewer than the minimum rate denominator
+   (10 by default), the same gaps over every group, and the rates each headline leaves out.
 """
 
 from fairlearn.postprocessing import ThresholdOptimizer
@@ -34,6 +36,7 @@ CUTOFF = 0.5
 MIN_OUTCOMES = 30  # A race group needs this many training rows of each outcome to be "supported".
 RESAMPLES = 200
 SCREENED_ROWS = 6172
+HEADLINE_GAPS = ("equalized_odds_difference", "demographic_parity_difference")
 
 
 def load_screened(data_dir, download):
@@ -79,12 +82,27 @@ def _groups(result):
     return out
 
 
+def _headlines(result):
+    """The overall gaps as the app reports them, with the gap over every group and the rates left out."""
+    gaps = {item.metric: item for item in result.disparities
+            if item.reference_group is None and item.metric in HEADLINE_GAPS}
+    return {
+        "headline_gaps": {name: gap.value for name, gap in gaps.items()},
+        # None when a group's rate is undefined, as for Native American defendants with no reoffenders.
+        "all_group_gaps": {name: (gap.all_groups or gap).value for name, gap in gaps.items()},
+        "excluded_rates": {name: [{"group": rate.group_values, "rate": rate.rate, "denominator": rate.denominator}
+                                  for rate in gap.excluded_rates or ()] for name, gap in gaps.items()},
+    }
+
+
 def _summary(result, supported):
     return {
         "accuracy": result.overall.rates["accuracy"].value,
+        # Hand-computed gaps that skip undefined rates, as in the paper's case study.
         "equalized_odds_supported_groups": _gap(result, supported),
         "equalized_odds_all_groups": _gap(result),
         "worst_equalized_odds_all_groups": worst_equalized_odds(result),
+        **_headlines(result),
         "groups": _groups(result),
     }
 
@@ -124,6 +142,7 @@ def run(out, *, data_dir, download):
     checked = {
         "seed": SEED, "screened_rows": len(data), "training_rows": len(train), "audited_rows": len(test),
         "supported_groups": supported, "min_outcomes_per_group": MIN_OUTCOMES,
+        "min_metric_denominator": before.metadata["min_metric_denominator"],
         "decisions_changed": int((original != adjusted).sum()),
         "original": _summary(before, supported), "adjusted": _summary(after, supported),
     }

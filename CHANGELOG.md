@@ -32,6 +32,17 @@ All notable changes to FairGauge are listed here. Versions follow
   33.75. The Student equalized-odds gaps are undefined, because no group has
   20 observed fails (the study's minimum). Case study 2 now also records the
   gaps over every group and the rates each headline leaves out.
+- Case study 3 (COMPAS) now also records FairGauge's headline gaps, the gaps
+  over every group and the rates each headline leaves out. Its earlier values
+  are unchanged. With the default minimum of 10 cases, the equalized-odds
+  headline leaves out the Asian rates (3 observed reoffenders, 8 who did not
+  reoffend) and the Native American rates (0 and 2), and falls from 31.78 to
+  8.05 percentage points after the threshold adjustment, the same as the gap
+  among the four supported groups. The equalized-odds gap over every group is
+  undefined, because no Native American defendant reoffended. The shift to
+  false positive rates (Caucasian 36.30% against 0% for the 8 Asian defendants
+  who did not reoffend) is visible in the left-out rates and the group table,
+  not in a headline gap.
 
 ### Added
 - `AuditConfig.exclude_low_support` (default `True`) and the matching desktop

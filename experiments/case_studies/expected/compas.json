@@ -1,8 +1,53 @@
 {
   "adjusted": {
     "accuracy": 0.6533477321814255,
+    "all_group_gaps": {
+      "demographic_parity_difference": 0.4916317991631799,
+      "equalized_odds_difference": null
+    },
     "equalized_odds_all_groups": 0.362962962962963,
     "equalized_odds_supported_groups": 0.08045977011494254,
+    "excluded_rates": {
+      "demographic_parity_difference": [
+        {
+          "denominator": 2,
+          "group": {
+            "race": "Native American"
+          },
+          "rate": "selection_rate"
+        }
+      ],
+      "equalized_odds_difference": [
+        {
+          "denominator": 3,
+          "group": {
+            "race": "Asian"
+          },
+          "rate": "tpr"
+        },
+        {
+          "denominator": 0,
+          "group": {
+            "race": "Native American"
+          },
+          "rate": "tpr"
+        },
+        {
+          "denominator": 8,
+          "group": {
+            "race": "Asian"
+          },
+          "rate": "fpr"
+        },
+        {
+          "denominator": 2,
+          "group": {
+            "race": "Native American"
+          },
+          "rate": "fpr"
+        }
+      ]
+    },
     "groups": {
       "African-American": {
         "fpr": {
@@ -113,6 +158,10 @@
         }
       }
     },
+    "headline_gaps": {
+      "demographic_parity_difference": 0.30981361734499807,
+      "equalized_odds_difference": 0.08045977011494254
+    },
     "worst_equalized_odds_all_groups": {
       "driven_by": "fpr",
       "gap": 0.362962962962963,
@@ -138,11 +187,57 @@
   },
   "audited_rows": 1852,
   "decisions_changed": 312,
+  "min_metric_denominator": 10,
   "min_outcomes_per_group": 30,
   "original": {
     "accuracy": 0.6846652267818575,
+    "all_group_gaps": {
+      "demographic_parity_difference": 0.45083682008368203,
+      "equalized_odds_difference": null
+    },
     "equalized_odds_all_groups": 0.3563218390804597,
     "equalized_odds_supported_groups": 0.31783521155273636,
+    "excluded_rates": {
+      "demographic_parity_difference": [
+        {
+          "denominator": 2,
+          "group": {
+            "race": "Native American"
+          },
+          "rate": "selection_rate"
+        }
+      ],
+      "equalized_odds_difference": [
+        {
+          "denominator": 3,
+          "group": {
+            "race": "Asian"
+          },
+          "rate": "tpr"
+        },
+        {
+          "denominator": 0,
+          "group": {
+            "race": "Native American"
+          },
+          "rate": "tpr"
+        },
+        {
+          "denominator": 8,
+          "group": {
+            "race": "Asian"
+          },
+          "rate": "fpr"
+        },
+        {
+          "denominator": 2,
+          "group": {
+            "race": "Native American"
+          },
+          "rate": "fpr"
+        }
+      ]
+    },
     "groups": {
       "African-American": {
         "fpr": {
@@ -252,6 +347,10 @@
           "value": 0.3103448275862069
         }
       }
+    },
+    "headline_gaps": {
+      "demographic_parity_difference": 0.33743475822801194,
+      "equalized_odds_difference": 0.31783521155273636
     },
     "worst_equalized_odds_all_groups": {
       "driven_by": "tpr",
