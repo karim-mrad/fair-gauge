@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, ttk
 import customtkinter as ctk
 
 from fair_gauge.config import AuditConfig, GAP_INTERVAL_METHOD_LABELS, MissingDataPolicy, OUTCOME_MAPPING_LABELS
+from fair_gauge.fitted_explainability import LARGE_BACKGROUND_SIZE
 from fair_gauge.gui import engine_adapter as engine
 from fair_gauge.gui.display import MIN_VIEWPORT, WINDOW_MARGINS, current_display, enable_monitor_dpi
 from fair_gauge.gui.header_repair_view import HeaderRepairView
@@ -44,7 +45,7 @@ OUTCOME_MAPPINGS = {label: rule for rule, label in OUTCOME_MAPPING_LABELS.items(
 BACKGROUND_CHOICES = {
     "Default sample (16 rows)": (16, 0, False),
     "Smaller sample (8 rows)": (8, 0, False),
-    "Larger sample (32 rows)": (32, 0, False),
+    f"Larger sample ({LARGE_BACKGROUND_SIZE} rows)": (LARGE_BACKGROUND_SIZE, 0, False),
     "Alternate sample (16 rows)": (16, 1, False),
     "Held-out audit sample (16 rows)": (16, 0, True),
 }

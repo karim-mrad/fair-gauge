@@ -163,6 +163,41 @@ def test_default_work_limit_allows_ten_feature_bank_explanations(background_rows
     np.testing.assert_allclose(effects, [.1] * 10, rtol=0, atol=1e-12)
 
 
+@pytest.mark.parametrize(("size", "reference_choice", "limits", "exact_work", "exact"), [
+    (16, "audit", None, 1_500_000, True),
+    (32, "audit", None, 3_000_000, True),
+    (32, "group", None, 3_000_000, True),
+    (32, "exact rows", None, 1_500_000, False),
+    (32, "audit", AttributionLimits(max_exact_work=1_000_000, max_permutations=8), 1_000_000, False),
+])
+def test_large_background_work_limit_applies_to_full_seeded_samples(size, reference_choice, limits, exact_work, exact):
+    names = [f"x{i}" for i in range(9)]
+    frame = pd.DataFrame(np.random.default_rng(42).random((240, len(names))), columns=names)
+    frame["category"] = [f"category-{i % 40}" for i in range(len(frame))]
+    frame["group"] = ["B"] * 16 + ["A"] * (len(frame) - 16)
+    frame["truth"] = frame["x0"].gt(.5).astype(int)
+    config = AuditConfig(["group"], target_column="truth", feature_columns=[*names, "category"])
+    run = train_and_audit(frame, config, algorithm="Decision Tree", feature_types={"category": "categorical"},
+                          background_size=size, explanation_limits=limits, n_resamples=10)
+    options = {
+        "audit": {},
+        "group": {"reference_group": {"group": "A"}},
+        "exact rows": {"reference_rows": run.rows.index[:32].tolist()},
+    }
+    explanation = run.explain(run.rows.index[0], **options[reference_choice])
+    attribution = explanation.technical_view["attribution"]
+    budget = attribution["computation"]
+    defaults = AttributionLimits()
+    assert attribution["background"]["rows"] == size
+    assert budget["limits"]["max_exact_work"] == exact_work
+    assert budget["limits"]["max_working_bytes"] == defaults.max_working_bytes
+    assert budget["limits"]["max_score_evaluations"] == defaults.max_score_evaluations
+    assert budget["scored_rows"] <= defaults.max_score_evaluations
+    assert attribution["exact_shapley"] is exact
+    if not exact:
+        assert "Sampling status" in technical_text(explanation)
+
+
 def test_workspace_limit_preserves_verified_decision_trace():
     frame = score_fixture()
     estimator = DecisionTreeClassifier(random_state=5).fit(frame, [0, 1])
