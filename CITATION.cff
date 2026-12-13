@@ -26,3 +26,22 @@ keywords:
   - reproducibility
 license: MIT
 repository-code: "https://github.com/karim-mrad/fair-gauge"
+references:
+  - type: conference-paper
+    title: "A Unified Approach to Interpreting Model Predictions"
+    authors:
+      - given-names: Scott M.
+        family-names: Lundberg
+      - given-names: Su-In
+        family-names: Lee
+    collection-title: "Advances in Neural Information Processing Systems 30"
+    publisher:
+      name: "Curran Associates, Inc."
+    year: 2017
+    start: 4765
+    end: 4774
+    url: "https://papers.nips.cc/paper/7062-a-unified-approach-to-interpreting-model-predictions"
+    notes: >-
+      SHAP, the paper its authors ask users to cite. FairGauge's optional
+      --compare-shap validation checks its feature effects against
+      shap.ExactExplainer.

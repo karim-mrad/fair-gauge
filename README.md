@@ -293,11 +293,12 @@ features changed between seeded random backgrounds and weighted k-means
 representatives in the synthetic background experiment.
 
 To cross-check the synthetic probability-scale effects against SHAP's exact
-enumeration with the same sampled background, use a validation environment
-with Python 3.12 or later and run the optional comparison.
+enumeration with the same sampled background, install the optional SHAP
+package and run the comparison. SHAP 0.51.0 is the newest release that still
+supports Python 3.11.
 
 ```powershell
-python -m pip install shap==0.54.1
+python -m pip install shap==0.51.0
 python -m experiments.validate_framework --download --compare-shap
 ```
 
