@@ -92,25 +92,36 @@ review limit** in percentage points. The summary then uses the confidence
 interval and minimum counts to report whether a gap exceeds the limit, falls
 within it, or remains inconclusive.
 
-In **Case explanations**, choose a source row and select **Explain prediction**.
-Source row numbers start at 1 after the CSV header.
+In **Groups & intersections**, find **Explain an audited row**. Choose a source
+row and select **Explain this row**. Source row numbers start at 1 after the CSV
+header.
 
 - **Plain language** summarizes up to three feature effects, their directions,
-  and how many percentage points they add or remove relative to a reference row.
-- **Technical evidence** shows the full ranking and calculation details.
+  and how many percentage points they add or remove relative to the background.
+- **Technical evidence** shows the full ranking, the reference rows, and the
+  calculation details. **Save case JSON** records which reference rows were used.
 
-Prediction-only CSVs get a decision trace: the recorded class, the score, and the
-cutoff when the audit knows the rule that produced the class. Feature effects
-need a trained or imported model.
+Prediction-only CSVs get a decision trace with the recorded class, the available
+score, and the cutoff when the audit applied one. Feature effects need a trained
+or imported model.
+
+The default reference is a reproducible sample of up to 16 rows. For an in-app
+fit, it is drawn from training rows. For an imported model, it is drawn from the
+retained audit rows. Model setup offers other sample sizes and an alternate
+seed. In the case view, **Local explanation background** lets auditors reuse the
+audit background, sample from an audited group, or enter exact audited row numbers.
 
 **Model explanation → Explain model** ranks the features with the largest effects
 across up to 64 audit rows, sampled with the audit seed. It reports how many rows
-were selected and verified.
+were selected and verified. **Compare group effects** uses the same background
+for both selected groups and shows how differences in average signed effects
+account for the gap in their mean predicted probabilities.
 
-Fitted-model explanations use signed single-reference Shapley effects on the
-positive-class probability scale. Small cases are calculated exactly. Larger
-cases use sampled orders with a convergence check. The sum of the effects is
-checked against the model's probability.
+Fitted-model explanations use signed Shapley effects on the positive-class
+probability scale. The baseline is the mean predicted probability of the
+background rows. FairGauge evaluates all feature subsets when the computation
+budget permits and otherwise samples feature orders with a convergence check.
+It checks that the baseline plus the effects reconstructs the model probability.
 
 ## Comparing Cutoffs
 
@@ -262,8 +273,20 @@ datasets (Bank Marketing and Rice, both CC BY 4.0):
 python -m experiments.validate_framework --download
 ```
 
-It writes `reports/experimental-validation.json`. For how FairGauge compares
-with other fairness and explanation tools, see
+It writes `reports/experimental-validation.json`, including how the leading
+features changed between seeded random backgrounds and weighted k-means
+representatives in the synthetic background experiment.
+
+To cross-check the synthetic probability-scale effects against SHAP's exact
+enumeration with the same sampled background, use a validation environment
+with Python 3.12 or later and run the optional comparison.
+
+```powershell
+python -m pip install shap==0.54.1
+python -m experiments.validate_framework --download --compare-shap
+```
+
+For how FairGauge compares with other fairness and explanation tools, see
 [Comparable tools](docs/software-tool-comparison.md).
 
 ## Output Formats

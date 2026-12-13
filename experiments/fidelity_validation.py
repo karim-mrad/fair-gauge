@@ -220,8 +220,44 @@ def fidelity_validation():
     return {"three_feature_exact": results, "csv_cutoff_controls": 2}
 
 
-def background_validation():
+def check_shap_background(shap, provider, cases, attributions):
+    """Check the same positive-class predictor and seeded background in SHAP."""
+    estimator, background = provider._estimator, provider._reference
+    target = positive_index(estimator, 1)
+
+    def predict(values):
+        inputs = pd.DataFrame(values, columns=cases.columns)
+        return estimator.predict_proba(inputs)[:, target]
+
+    masker = shap.maskers.Independent(background, max_samples=len(background))
+    expected = shap.ExactExplainer(predict, masker)(cases, silent=True)
+    baselines = np.array([item["baseline_probability"] for item in attributions])
+    effects = pd.DataFrame([
+        {term["feature"]: term["contribution"] for term in item["ranked_features"]}
+        for item in attributions
+    ], columns=cases.columns).to_numpy()
+    np.testing.assert_allclose(baselines, expected.base_values, rtol=0, atol=1e-12, equal_nan=False)
+    np.testing.assert_allclose(effects, expected.values, rtol=0, atol=1e-12, equal_nan=False)
+    return {
+        "cases": len(cases),
+        "background_rows": len(background),
+        "feature_effects_compared": effects.size,
+        "maximum_absolute_baseline_error": float(np.max(np.abs(baselines - expected.base_values))),
+        "maximum_absolute_effect_error": float(np.max(np.abs(effects - expected.values))),
+    }
+
+
+def background_validation(*, compare_shap=False):
     """Compare equal-size sets of real background representatives on fixed synthetic cases."""
+    shap = None
+    if compare_shap:
+        try:
+            import shap
+        except ModuleNotFoundError as error:
+            if error.name != "shap":
+                raise
+            raise RuntimeError("Install the optional shap package to use --compare-shap.") from error
+
     rng = np.random.default_rng(SEED)
     values = rng.normal(size=(108, 4))
     values[:, 1] += .65 * values[:, 0]
@@ -254,7 +290,7 @@ def background_validation():
         for item in terms:
             close(item["contribution"], effects[item["feature"]], "exact background feature contribution")
         ranked = sorted(terms, key=lambda item: (-round(item["magnitude"], 12), item["feature"]))
-        return [item["feature"] for item in ranked], max(errors)
+        return [item["feature"] for item in ranked], max(errors), attribution
 
     results = {}
     for name, factory in CLASSIFIERS.items():
@@ -270,10 +306,12 @@ def background_validation():
                 "Reordering rows changed the selected background.")
         top_changed = top_three_changed = 0
         maximum_error = 0.
+        random_attributions = []
         for index in cases.index:
-            random_rank, random_error = verify_case(random, index)
-            kmeans_rank, kmeans_error = verify_case(kmeans, index)
-            reordered_rank, reordered_error = verify_case(reversed_rows, index)
+            random_rank, random_error, random_evidence = verify_case(random, index)
+            kmeans_rank, kmeans_error, _ = verify_case(kmeans, index)
+            reordered_rank, reordered_error, _ = verify_case(reversed_rows, index)
+            random_attributions.append(random_evidence)
             require(reordered_rank == random_rank, "Reordering rows changed the feature ranking.")
             maximum_error = max(maximum_error, random_error, kmeans_error, reordered_error)
             top_changed += random_rank[0] != kmeans_rank[0]
@@ -283,4 +321,9 @@ def background_validation():
             "top_feature_changes": top_changed, "top_three_set_changes": top_three_changed,
             "maximum_absolute_effect_error": maximum_error,
         }
-    return {"background_representatives": size, "candidate_rows": len(pool), "models": results}
+        if shap is not None:
+            results[name]["shap_exact"] = check_shap_background(shap, random, cases, random_attributions)
+    report = {"background_representatives": size, "candidate_rows": len(pool), "models": results}
+    if shap is not None:
+        report["shap_version"] = shap.__version__
+    return report

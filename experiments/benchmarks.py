@@ -12,6 +12,7 @@ from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
 from fair_gauge.config import AuditConfig
+from fair_gauge.fitted_explainability import DEFAULT_BACKGROUND_SIZE, sample_background
 from fair_gauge.workflows import CLASSIFIERS, train_and_audit
 
 from experiments.common import fetch
@@ -87,7 +88,8 @@ def benchmark_dataset(name, data, *, target, positive, negative, group, edges, f
     groups = pd.DataFrame({group: [group_labels[i] for i in members]})
     conversions = {key: float if kind == "numeric" else object for key, kind in feature_types.items()}
     cases = raw_heldout[list(feature_types)].astype(conversions)
-    reference = original.loc[train[:1], list(feature_types)].astype(conversions)
+    training_features = original.loc[train, list(feature_types)].astype(conversions)
+    reference = sample_background(training_features, size=DEFAULT_BACKGROUND_SIZE, seed=SEED)
 
     runs = {}
     for algorithm in CLASSIFIERS:
@@ -101,6 +103,10 @@ def benchmark_dataset(name, data, *, target, positive, negative, group, edges, f
         np.testing.assert_array_equal(run.rows[group].to_numpy(), groups[group].to_numpy(), err_msg=f"{label} bins")
         pd.testing.assert_frame_equal(run.model._features, cases, check_index_type=False, check_names=False)
         pd.testing.assert_frame_equal(run.model._reference, reference, check_index_type=False, check_names=False)
+        background = run.result.metadata["explanation_background"]
+        require(background["source"] == "training_background" and background["seed"] == SEED
+                and background["pool_rows"] == len(train) and background["source_row_ids"] == reference.index.tolist(),
+                f"{label} background provenance differs from the training sample")
         estimator = run.model._estimator
         scores = estimator.predict_proba(cases)[:, positive_index(estimator, positive)]
         predicted = (scores >= CUTOFF).astype(int)
