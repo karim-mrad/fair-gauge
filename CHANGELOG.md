@@ -3,7 +3,7 @@
 All notable changes to FairGauge are listed here. Versions follow
 [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-13
 
 ### Changed
 - Fitted-model explanations now compare each case with a background sample
@@ -23,8 +23,8 @@ All notable changes to FairGauge are listed here. Versions follow
   16-row training sample as the app and check its recorded source, seed, pool
   size and row IDs.
 - The README now uses the desktop's own labels for case explanations
-  (**Explain an audited row**, **Explain this row**), and links the Zenodo
-  DOIs for all versions and for v1.1.2.
+  (**Explain an Audited Row**, **Explain this row**), and links the Zenodo
+  DOI that covers all versions and always points to the latest.
 - Overall gaps (highest group rate minus lowest) now leave out rates that rest
   on fewer cases than the minimum rate denominator (10 by default). A rate on
   one or two cases can only be 0%, 50% or 100%, so it pushes this gap upward:
@@ -62,6 +62,23 @@ All notable changes to FairGauge are listed here. Versions follow
   false positive rates (Caucasian 36.30% against 0% for the 8 Asian defendants
   who did not reoffend) is visible in the left-out rates and the group table,
   not in a headline gap.
+- When an audit uses more than one sensitive attribute, the desktop's results
+  now open on the combination of those attributes, such as
+  **Region · Channel**, instead of the first attribute alone. **Clear** next
+  to **Group By** returns to the combination, and a saved session that has no
+  breakdown opens on it.
+- On **Map Columns**, the two panels are now **Prediction Source and Decision
+  Rule** and **Observed Outcomes and Label Semantics**. **Observed Outcome**
+  now comes before **Positive Label** and **Negative Label**, with
+  **Outcome Mapping Rule** directly below it.
+- Desktop page and section titles, step and tab names, and the labels of
+  dropdowns and text boxes now use title case, such as
+  **Groups & Intersections** and **Reference Group**. Sessions saved with the
+  earlier tab names still reopen on the same tab.
+- **Reliability and Data Notices** on the Overview tab now shows each notice in
+  full in its own yellow box, with its code, such as `SMALL_GROUP`, in bold.
+  Up to seven notices show at once, and the rest scroll within the section.
+  Before, they were rows of a table that cut long notices short.
 
 ### Added
 - Model setup offers five explanation backgrounds: the default 16-row sample,
@@ -69,11 +86,11 @@ All notable changes to FairGauge are listed here. Versions follow
   drawn with a different seed, and a 16-row sample of held-out audit rows.
   `train_and_audit` and `import_and_audit` take `background_size` and
   `background_seed`, and `train_and_audit` also takes `background_from_audit`.
-- **Local explanation background** in the case view explains one row against
+- **Local Explanation Background** in the case view explains one row against
   the audit background, a sample from an audited group, or exact audited row
   numbers. In Python, use `AuditRun.explain(row, reference_group=...)` or
   `AuditRun.explain(row, reference_rows=[...])`.
-- **Compare group effects** in **Model explanation** explains up to 32 cases
+- **Compare group effects** in **Model Explanation** explains up to 32 cases
   from each of two audited groups against the same background. It shows the
   mean signed effect of each feature in both groups and the difference in
   their mean predicted probabilities, with warnings for low support, missing
@@ -93,14 +110,14 @@ All notable changes to FairGauge are listed here. Versions follow
   release that supports Python 3.11. `CITATION.cff` now lists the SHAP paper
   as a reference.
 - `AuditConfig.exclude_low_support` (default `True`) and the matching desktop
-  setting **Rates below the denominator threshold**.
+  setting **Rates Below the Denominator Threshold**.
 - Each overall gap records `excluded_rates`, the group rates it leaves out and
   their case counts. It also records `all_groups`, the same gap over every
   group with adjusted exact binomial limits. The JSON export includes both.
 - A `HEADLINE_EXCLUDES_LOW_SUPPORT` warning names the left-out rates and gives
   the gap over every group.
 - The desktop's Disparities tab shows the gap over every group in each gap's
-  note and lists the left-out rates in **Rates left out of the gaps**. Group
+  note and lists the left-out rates in **Rates Left Out of the Gaps**. Group
   flags read "Low metric support (left out of gaps)".
 - The PDF report has a row for the gap over every group, a table of the
   left-out rates, the setting, and a methods paragraph on why small groups
@@ -185,5 +202,6 @@ FairAudit), published on PyPI as `fair-gauge`.
 - Tests on Windows and Linux in GitHub Actions with a 70% coverage gate on the
   core modules.
 
+[1.2.0]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...v1.1.2
 [1.1.0]: https://github.com/karim-mrad/fair-gauge/releases/tag/v1.1.0
