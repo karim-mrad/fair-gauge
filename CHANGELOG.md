@@ -3,6 +3,23 @@
 All notable changes to FairGauge are listed here. Versions follow
 [semantic versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-14
+
+### Added
+- A Windows executable. Each GitHub release from this version has
+  `FairGauge-<version>-windows-x64.exe` and its SHA-256 checksum attached. It
+  is the desktop app in a single file and runs without a Python installation.
+  The release workflow builds it with PyInstaller from
+  `packaging/FairGauge.spec`, which can also build a one-folder version
+  locally. Reports from the executable record the same package versions as an
+  installed copy.
+
+### Changed
+- When FairGauge runs as a packaged executable, it looks for model runtimes
+  (`.venv-model-<version>`) in the folder that holds `FairGauge.exe`. The
+  single-file executable runs from a temporary folder, which the previous rule
+  would have searched instead.
+
 ## [1.2.0] - 2026-12-13
 
 ### Changed
@@ -202,6 +219,7 @@ FairAudit), published on PyPI as `fair-gauge`.
 - Tests on Windows and Linux in GitHub Actions with a 70% coverage gate on the
   core modules.
 
+[1.2.1]: https://github.com/karim-mrad/fair-gauge/compare/v1.2.0...v1.2.1
 [1.2.0]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.2...v1.2.0
 [1.1.2]: https://github.com/karim-mrad/fair-gauge/compare/v1.1.0...v1.1.2
 [1.1.0]: https://github.com/karim-mrad/fair-gauge/releases/tag/v1.1.0

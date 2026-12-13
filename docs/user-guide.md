@@ -23,6 +23,12 @@ python -m fair_gauge
 
 On Linux, activate the environment with `source .venv/bin/activate`.
 
+On Windows you can instead download `FairGauge-<version>-windows-x64.exe` from
+the [latest release](https://github.com/karim-mrad/fair-gauge/releases/latest)
+and double-click it. It needs no Python installation. The
+[README](../README.md#windows-executable) explains the warning Windows shows the
+first time.
+
 The app has four steps, shown at the top of the window. The **Help** button
 opens a short guide at any time.
 

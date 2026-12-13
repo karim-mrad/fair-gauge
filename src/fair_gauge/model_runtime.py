@@ -30,7 +30,9 @@ def runtime_for(saved_version: str | None) -> Path | None:
         raise ValueError(f"The model records an unsupported scikit-learn version: {saved_version!r}.")
     runtime_root = os.environ.get("FAIR_GAUGE_MODEL_RUNTIMES")
     if runtime_root is None:
-        runtime_root = os.environ.get("FAIRNESS_AUDIT_MODEL_RUNTIMES", Path(sys.prefix).parent)
+        # A packaged FairGauge.exe looks next to itself. A one-file build runs from a temporary folder.
+        default = Path(sys.executable).parent if getattr(sys, "frozen", False) else Path(sys.prefix).parent
+        runtime_root = os.environ.get("FAIRNESS_AUDIT_MODEL_RUNTIMES", default)
     root = Path(runtime_root)
     environment = root / f".venv-model-{saved_version}"
     interpreter = environment / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

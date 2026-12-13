@@ -19,7 +19,8 @@ need no network connection.
 - A display for the desktop app and its GUI tests
 
 The dependency ranges in `pyproject.toml` cover the versions the test suite has
-passed with.
+passed with. The [Windows executable](#windows-executable) needs no Python
+installation.
 
 ## Installation
 
@@ -36,6 +37,27 @@ python -m fair_gauge
 `python -m fair_gauge` opens the desktop app. To install from PyPI instead, run
 `pip install fair-gauge`. Release wheels are also attached to each
 [GitHub release](https://github.com/karim-mrad/fair-gauge/releases).
+
+### Windows executable
+
+From version 1.2.1, each GitHub release also has
+`FairGauge-<version>-windows-x64.exe`. It is the desktop app in a single file
+and needs no Python installation. Download it from the
+[latest release](https://github.com/karim-mrad/fair-gauge/releases/latest) and
+double-click it. It takes about ten seconds to open, because it unpacks itself
+to a temporary folder first.
+
+The file is not code-signed, so Windows SmartScreen may warn you the first time.
+Compare its checksum with the `.sha256` file attached to the same release, then
+choose **More info**, **Run anyway**:
+
+```powershell
+Get-FileHash .\FairGauge-1.2.1-windows-x64.exe -Algorithm SHA256
+```
+
+To import models saved with another scikit-learn version, create their runtimes
+in the folder that holds the executable (see [Importing Models](#importing-models)).
+To build the executable yourself, see `packaging/FairGauge.spec`.
 
 Install the development extras to run the tests. You can then verify the
 environment with:
@@ -163,7 +185,8 @@ reports `sklearn.tree._tree.Tree` for standard decision trees and forests.
 A model saved with the desktop's scikit-learn version runs in the same
 environment. When the file records a different version, the app looks next to
 the desktop environment for `.venv-model-<version>` and uses that interpreter for
-scoring and explanations. The model picker shows the saved version and where to
+scoring and explanations. The Windows executable looks in the folder that holds
+`FairGauge.exe`. The model picker shows the saved version and where to
 install a missing runtime. For example, for scikit-learn 1.8.0:
 
 ```powershell

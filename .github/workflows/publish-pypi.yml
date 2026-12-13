@@ -4,8 +4,9 @@ name: Publish FairGauge to PyPI
 # the package version, builds the wheel and source archive, uploads them to
 # PyPI with Trusted Publishing (no API token), and then creates the GitHub
 # release with the changelog notes and both files attached. Zenodo archives
-# that release. "Run workflow" on the Actions tab does the same for an
-# existing tag.
+# that release. A second job then builds the single-file Windows executable
+# from the same tag and attaches it, with its SHA-256 checksum, to that
+# release. "Run workflow" on the Actions tab does the same for an existing tag.
 on:
   push:
     tags: ["v*"]
@@ -78,3 +79,50 @@ jobs:
             --verify-tag \
             --title "FairGauge ${TAG#v}" \
             --notes-file release-notes.md
+
+  windows-exe:
+    # Runs only after the release exists. If it fails, the release keeps the
+    # wheel and source archive, and "Re-run failed jobs" retries this job alone.
+    needs: publish
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      - name: Install FairGauge and PyInstaller
+        # The build packages the installed copy, so install from this checkout.
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install . "pyinstaller==6.22.3"
+          python -m pip check
+
+      - name: Build the single-file executable
+        run: pyinstaller packaging/FairGauge.spec --noconfirm -- --onefile
+
+      - name: Name the executable and write its checksum
+        run: |
+          name="FairGauge-${TAG#v}-windows-x64.exe"
+          mv dist/FairGauge.exe "$name"
+          sha256sum "$name" > "$name.sha256"
+          cat "$name.sha256"
+
+      - name: Attach the executable to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          name="FairGauge-${TAG#v}-windows-x64.exe"
+          gh release upload "$TAG" "$name" "$name.sha256" --repo "$GITHUB_REPOSITORY" --clobber

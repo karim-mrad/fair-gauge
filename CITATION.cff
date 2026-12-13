@@ -9,8 +9,8 @@ authors:
     family-names: Saleh
   - given-names: Nasam
     family-names: Hamede
-version: "1.2.0"
-date-released: "2026-12-13"
+version: "1.2.1"
+date-released: "2026-12-14"
 doi: "10.5281/zenodo.24984709"
 abstract: >-
   FairGauge is a local desktop and Python tool for auditing binary classifiers
