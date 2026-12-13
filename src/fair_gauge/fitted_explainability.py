@@ -29,6 +29,7 @@ from .io.validation import _label_key, _native
 _SUPPORTED = (LogisticRegression, DecisionTreeClassifier, RandomForestClassifier)
 _PROBABILITY_TOLERANCE = 1e-12
 DEFAULT_BACKGROUND_SIZE = 16
+LARGE_BACKGROUND_SIZE = 32
 BACKGROUND_SOURCES = {
     "training_background": "training rows",
     "audit_background": "retained audit rows",
@@ -132,6 +133,7 @@ class FittedModelExplainer:
         if limits is not None and not isinstance(limits, AttributionLimits):
             raise TypeError("Explanation limits must be an AttributionLimits instance.")
         self._limits = AttributionLimits() if limits is None else limits
+        self._use_large_sample_budget = limits is None and background_size == LARGE_BACKGROUND_SIZE
         self._fitted_width = int(classifier.n_features_in_)
         trees = getattr(classifier, "estimators_", (classifier,) if isinstance(classifier, DecisionTreeClassifier) else ())
         self._tree_work = sum(tree.get_depth() + 1 for tree in trees)
@@ -239,9 +241,13 @@ class FittedModelExplainer:
     ) -> dict:
         start = perf_counter_ns()
         inputs = pd.concat([reference, case], ignore_index=True)
+        limits = self._limits
+        if (self._use_large_sample_budget and len(reference) == LARGE_BACKGROUND_SIZE
+                and background["sampling"] == "seeded_random"):
+            limits = replace(limits, max_exact_work=3_000_000)
         effects, budget, convergence = probability_effects(
             inputs, self._probabilities, baseline=baseline, probability=probability,
-            fitted_width=self._fitted_width, tree_work=self._tree_work, limits=self._limits,
+            fitted_width=self._fitted_width, tree_work=self._tree_work, limits=limits,
         )
         exact = convergence["status"] == "exact"
         reconstructed = fsum((baseline, *effects))

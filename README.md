@@ -129,6 +129,8 @@ probability scale. The baseline is the mean predicted probability of the
 background rows. FairGauge evaluates all feature subsets when the computation
 budget permits and otherwise samples feature orders with a convergence check.
 It checks that the baseline plus the effects reconstructs the model probability.
+The larger sample preset allows up to 3 million exact-work units for a full
+32-row draw, within the scoring-row and workspace limits.
 
 ## Comparing Cutoffs
 
